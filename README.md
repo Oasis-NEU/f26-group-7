@@ -65,6 +65,15 @@ Shared building blocks (buttons, form fields, avatars, dialogs, empty states) li
 
 The database's structure lives in `supabase/migrations/`, one numbered SQL file per change, and `supabase/seed.sql` adds sample events. Read [supabase/README.md](supabase/README.md) before changing the database. Public event reads are handled in `src/lib/events.js`; the browser does not perform privileged writes.
 
+## Engine
+
+`engine/` is a Python program that fetches real events (Ticketmaster first; more sources plug into `engine/sources/`), keeps the ones near our stops that fit a niche, notices changed plans for the yellow alerts, and saves them to Supabase. It has its own keys in `engine/.env`. Setup, running and adding a source are in [engine/README.md](engine/README.md).
+
+```bash
+engine/.venv/bin/python engine/run.py --dry-run
+engine/.venv/bin/pytest engine
+```
+
 ## Git workflow
 
 The shared integration branch is `origin/main`. Make one short-lived branch per feature, starting from the latest `main`, and name it for what it holds, without a person's name or a step number, such as `accounts` or `interactive-map`:

@@ -103,5 +103,13 @@ These live in the dashboard under **Authentication**, not in a migration:
 ## Keys
 
 The website uses the public anon key from `.env`. It can only do what the
-security rules allow. The engine uses the secret key, which never goes in
-the website or in git.
+security rules allow. The engine uses the secret key, from `engine/.env`,
+which never goes in the website or in git.
+
+## Rows from the engine
+
+The engine (`engine/run.py`) saves events with `source` set to where they
+came from (`'ticketmaster'`) and `source_id` set to that site's own id. It
+updates them on every run, matching on `(source, source_id)`, and never
+touches `going`, `status` or `submitted_by`, or rows from other sources
+such as the sample events (`'seed'`). See `engine/README.md`.
