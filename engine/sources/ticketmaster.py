@@ -1,0 +1,218 @@
+"""Ticketmaster's Discovery API: concerts, theatre, comedy and more.
+
+https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/
+Needs TICKETMASTER_API_KEY in engine/.env (free: developer.ticketmaster.com
+-> My Apps -> Consumer Key). Ticketmaster allows 5 requests a second and
+5,000 a day; a run uses at most 10.
+"""
+
+import re
+import time
+from datetime import timezone
+
+import requests
+
+import settings
+
+NAME = "ticketmaster"
+
+API = "https://app.ticketmaster.com/discovery/v2/events.json"
+
+# Halfway between Fenway and downtown. Two miles from here reaches every
+# stop; the engine then keeps only events near one of them.
+CENTER = "42.3480,-71.0790"
+RADIUS_MILES = 2
+
+PAGE_SIZE = 100
+# Ticketmaster won't give anything past the 1,000th result.
+MAX_RESULTS = 1000
+# A short wait between pages, to stay well under 5 requests a second.
+PAUSE_SECONDS = 0.25
+
+# Ticketmaster's own categories -> our niches. Its "segment" is the broad
+# kind (Music, Sports, Arts & Theatre...) and its "genre" the narrower one.
+SEGMENT_NICHES = {
+    "Music": "Live music",
+    "Film": "Film",
+}
+ARTS_GENRE_NICHES = {
+    "Theatre": "Stage",
+    "Comedy": "Stage",
+    "Dance": "Stage",
+    "Opera": "Stage",
+    "Performance Art": "Stage",
+    "Magic & Illusion": "Stage",
+    "Circus & Specialty Acts": "Stage",
+    "Puppetry": "Stage",
+    "Variety": "Stage",
+    "Spectacular": "Stage",
+    "Classical": "Live music",
+    "Fine Art": "Galleries",
+    "Literary": "Books",
+}
+
+# Ticketmaster lists parking passes and ticket add-ons as events.
+NOT_AN_EVENT = re.compile(r"\bparking\b|\badd-?on\b|\bupgrade\b", re.IGNORECASE)
+
+
+def _api_time(moment):
+    """Ticketmaster wants UTC with no fractions of a second: 2026-11-23T05:00:00Z."""
+    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _get_page(get, page, start, end):
+    params = {
+        "apikey": settings.TICKETMASTER_API_KEY,
+        "latlong": CENTER,
+        "radius": RADIUS_MILES,
+        "unit": "miles",
+        "startDateTime": _api_time(start),
+        "endDateTime": _api_time(end),
+        "includeTBA": "no",
+        "includeTBD": "no",
+        "sort": "date,asc",
+        "size": PAGE_SIZE,
+        "page": page,
+    }
+    # The key is part of the web address, and requests' own error messages
+    # print the address. Reword errors so the key never ends up in a report.
+    try:
+        response = get(API, params=params, timeout=30)
+    except requests.RequestException as error:
+        raise RuntimeError(f"couldn't reach Ticketmaster ({type(error).__name__})") from None
+    if response.status_code == 401:
+        raise RuntimeError("Ticketmaster refused the key; check TICKETMASTER_API_KEY")
+    if not response.ok:
+        raise RuntimeError(f"Ticketmaster answered {response.status_code} {response.reason}")
+    return response.json()
+
+
+def fetch(start, end, get=requests.get, pause=time.sleep):
+    """Every Ticketmaster event near our stops starting between start and
+    end, as standard candidates. `get` and `pause` are swapped out in tests,
+    so they never use the network or wait."""
+    if not settings.TICKETMASTER_API_KEY:
+        raise RuntimeError("TICKETMASTER_API_KEY is missing from engine/.env")
+
+    candidates = []
+    page = 0
+    while True:
+        data = _get_page(get, page, start, end)
+        events = data.get("_embedded", {}).get("events", [])
+        candidates += [to_candidate(event) for event in events]
+
+        page += 1
+        total_pages = data.get("page", {}).get("totalPages", 0)
+        if page >= total_pages or (page + 1) * PAGE_SIZE > MAX_RESULTS:
+            return candidates
+        pause(PAUSE_SECONDS)
+
+
+def _classification(event):
+    """(segment, genre, subgenre) names from Ticketmaster's main category."""
+    found = event.get("classifications") or [{}]
+    main = next((c for c in found if c.get("primary")), found[0])
+
+    def name(part):
+        value = (main.get(part) or {}).get("name")
+        return None if value in (None, "Undefined") else value
+
+    return name("segment"), name("genre"), name("subGenre")
+
+
+def _niche_and_skip(segment, genre):
+    if segment == "Sports":
+        return None, "sports"
+    if genre == "Children's Theatre":
+        return None, "for kids"
+    if segment == "Arts & Theatre":
+        return ARTS_GENRE_NICHES.get(genre), None
+    # Anything else is guessed from its name.
+    return SEGMENT_NICHES.get(segment), None
+
+
+def _start(event):
+    """The start time, or None when it hasn't been announced."""
+    start = (event.get("dates") or {}).get("start") or {}
+    unsure = any(start.get(flag) for flag in ("dateTBD", "dateTBA", "timeTBA", "noSpecificTime"))
+    return None if unsure else start.get("dateTime")
+
+
+def _address(venue):
+    address = venue.get("address") or {}
+    city = (venue.get("city") or {}).get("name")
+    state = (venue.get("state") or {}).get("stateCode")
+    place = " ".join(part for part in (state, venue.get("postalCode")) if part)
+    parts = [address.get("line1"), city, place]
+    return ", ".join(part for part in parts if part) or None
+
+
+def _location(venue):
+    location = venue.get("location") or {}
+    try:
+        return float(location["latitude"]), float(location["longitude"])
+    except (KeyError, TypeError, ValueError):
+        return None, None
+
+
+def _prices(event):
+    ranges = [r for r in event.get("priceRanges") or [] if r.get("currency", "USD") == "USD"]
+    lows = [r["min"] for r in ranges if r.get("min") is not None]
+    highs = [r["max"] for r in ranges if r.get("max") is not None]
+    return (min(lows) if lows else None), (max(highs) if highs else None)
+
+
+def _image(event):
+    """The widest picture, preferring the 4:3 shape the event page uses.
+    Ticketmaster's generic stand-in pictures ("fallback") are skipped."""
+    images = [i for i in event.get("images") or [] if i.get("url") and not i.get("fallback")]
+    for ratio in ("4_3", "3_2", "16_9"):
+        shaped = [i for i in images if i.get("ratio") == ratio]
+        if shaped:
+            return max(shaped, key=lambda i: i.get("width") or 0)["url"]
+    return images[0]["url"] if images else None
+
+
+STATUSES = {"cancelled": "cancelled", "postponed": "postponed"}
+
+
+def to_candidate(event):
+    """One event from Ticketmaster's answer, as a standard candidate."""
+    title = event.get("name") or ""
+    segment, genre, subgenre = _classification(event)
+    niche, skip = _niche_and_skip(segment, genre)
+    start = _start(event)
+    if start is None:
+        skip = "date or time not announced"
+    elif NOT_AN_EVENT.search(title):
+        skip = "parking pass or add-on"
+
+    venue = ((event.get("_embedded") or {}).get("venues") or [{}])[0]
+    lat, lng = _location(venue)
+    price_min, price_max = _prices(event)
+    dates = event.get("dates") or {}
+
+    return {
+        "title": title,
+        # Only the name and categories: Ticketmaster's notes mention things
+        # like "Visa presale" and "children under 2", which would trip the
+        # skip-words meant for school calendars.
+        "texts": [title, segment, genre, subgenre],
+        "start_at": start,
+        "ends_at": (dates.get("end") or {}).get("dateTime"),
+        "venue": venue.get("name"),
+        "address": _address(venue),
+        "lat": lat,
+        "lng": lng,
+        "description": event.get("description") or event.get("info"),
+        "image_url": _image(event),
+        "price_min": price_min,
+        "price_max": price_max,
+        "adults_only": bool((event.get("ageRestrictions") or {}).get("legalAgeEnforced")),
+        "niche": niche,
+        "status": STATUSES.get((dates.get("status") or {}).get("code")),
+        "skip": skip,
+        "source": NAME,
+        "source_id": event["id"],
+        "source_url": event.get("url"),
+    }

@@ -44,6 +44,11 @@ def finish(candidates, start, end, skipped):
     """
     rows = []
     for event in candidates:
+        # The source itself can rule an event out, with a reason.
+        if event.get("skip"):
+            skipped[event["skip"]] += 1
+            continue
+
         when = _time(event["start_at"])
         if not start <= when < end:
             skipped["outside the dates searched"] += 1

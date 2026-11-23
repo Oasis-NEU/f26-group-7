@@ -82,6 +82,13 @@ def test_counts_why_events_were_skipped():
     )
 
 
+def test_a_source_can_rule_an_event_out():
+    skipped = Counter()
+    rows = finish([candidate(skip="sports", start_at=None)], START, END, skipped)
+    assert rows == []
+    assert skipped == Counter({"sports": 1})
+
+
 def test_a_source_can_set_the_niche():
     rows = finish([candidate(texts=["Untitled"], niche="Stage")], START, END, Counter())
     assert rows[0]["niche"] == "Stage"
