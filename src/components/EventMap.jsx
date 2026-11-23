@@ -153,8 +153,8 @@ function addLayers(map) {
   })
 
   // The events: purple pins with a cream ring. Bigger with a dark ring
-  // when hovered in the list, and yellow when selected. Cancelled events
-  // are hollow.
+  // when hovered in the list, and yellow when selected. Cancelled and
+  // postponed events are hollow.
   map.addLayer({
     id: 'events',
     type: 'circle',
@@ -165,7 +165,7 @@ function addLayers(map) {
         'case',
         ['get', 'selected'],
         c.alert,
-        ['get', 'cancelled'],
+        ['get', 'off'],
         c.land,
         c.paper,
       ],
@@ -173,7 +173,7 @@ function addLayers(map) {
         'case',
         selectedOrHovered,
         c.coal,
-        ['get', 'cancelled'],
+        ['get', 'off'],
         c.paper,
         c.ink,
       ],

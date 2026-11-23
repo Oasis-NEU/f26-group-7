@@ -1,5 +1,6 @@
 // When and where an event is really happening, once changed plans
-// (delayed, running early, cancelled, venue change) are taken into account.
+// (delayed, running early, cancelled, postponed, venue change) are taken
+// into account.
 
 // The new time if the event was delayed or moved earlier.
 export function actualStart(event) {
@@ -23,6 +24,12 @@ export function isCancelled(event) {
   return event.change?.type === 'cancelled'
 }
 
+// Not happening at its listed time: cancelled, or postponed with no new
+// date yet.
+export function isOff(event) {
+  return isCancelled(event) || event.change?.type === 'postponed'
+}
+
 // Started and not over yet. Without an end time we can't tell, so no.
 export function isHappening(event, now) {
   const end = actualEnd(event)
@@ -37,12 +44,12 @@ export function isOver(event, now) {
 }
 
 // The event to show next: happening now or still to come, soonest first.
-// Cancelled events are skipped. An event with no end time counts as over
+// Cancelled and postponed events are skipped. An event with no end time counts as over
 // once it starts.
 export function nextEvent(events, now) {
   let next = null
   for (const event of events) {
-    if (isCancelled(event)) continue
+    if (isOff(event)) continue
     const over = actualEnd(event) ?? actualStart(event)
     if (over <= now) continue
     if (!next || actualStart(event) < actualStart(next)) next = event

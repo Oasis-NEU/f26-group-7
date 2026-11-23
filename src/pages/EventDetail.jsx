@@ -13,7 +13,7 @@ import {
   actualEnd,
   actualStart,
   actualVenue,
-  isCancelled,
+  isOff,
   isOver,
 } from '../lib/schedule'
 import { sourceLinkText } from '../lib/sources'
@@ -121,9 +121,9 @@ export default function EventDetail() {
   }
 
   const now = new Date()
-  const cancelled = isCancelled(event)
+  const off = isOff(event)
   const over = isOver(event, now)
-  const canGo = !cancelled && !over
+  const canGo = !off && !over
   const pageUrl = window.location.href
 
   return (
@@ -136,7 +136,7 @@ export default function EventDetail() {
         {event.title}
       </h1>
       {event.change && <AlertChip change={event.change} />}
-      {over && !cancelled && (
+      {over && !off && (
         <p className="mt-4 text-lg font-bold">This event is over.</p>
       )}
 

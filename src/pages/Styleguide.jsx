@@ -32,6 +32,7 @@ const CHANGES = [
   { type: 'delayed', newStart: daysFromNow(1, 21) },
   { type: 'early', newStart: daysFromNow(1, 18, 30) },
   { type: 'cancelled' },
+  { type: 'postponed' },
   { type: 'detour', newVenue: 'Summer St atrium' },
 ]
 

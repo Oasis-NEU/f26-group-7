@@ -6,9 +6,15 @@ describe('event change messages', () => {
     expect(changeMessage({ type: 'cancelled' })).toBe('Cancelled')
   })
 
+  it('says a postponed event has no new date yet', () => {
+    expect(changeMessage({ type: 'postponed' })).toBe(
+      'Postponed: new date to come',
+    )
+  })
+
   it('formats venue changes with the replacement venue', () => {
-    expect(
-      changeMessage({ type: 'detour', newVenue: 'The Sinclair' }),
-    ).toBe('Venue change: now at The Sinclair')
+    expect(changeMessage({ type: 'detour', newVenue: 'The Sinclair' })).toBe(
+      'Venue change: now at The Sinclair',
+    )
   })
 })

@@ -30,7 +30,7 @@ describe('eventsToGeoJSON', () => {
           title: 'Event 1',
           selected: false,
           hovered: false,
-          cancelled: false,
+          off: false,
         },
         geometry: { type: 'Point', coordinates: [-71.09, 42.34] },
       },
@@ -43,12 +43,14 @@ describe('eventsToGeoJSON', () => {
     ).toEqual([1])
   })
 
-  it('marks cancelled events', () => {
+  it('marks cancelled and postponed events', () => {
     const geojson = eventsToGeoJSON([
       event(1, { change: { type: 'cancelled' } }),
-      event(2, { change: { type: 'delayed' } }),
+      event(2, { change: { type: 'postponed' } }),
+      event(3, { change: { type: 'delayed' } }),
     ])
-    expect(geojson.features.map((f) => f.properties.cancelled)).toEqual([
+    expect(geojson.features.map((f) => f.properties.off)).toEqual([
+      true,
       true,
       false,
     ])
