@@ -43,7 +43,14 @@ def finish(candidates, start, end, skipped):
     so saving can't reset them.
     """
     rows = []
+    seen = set()
     for event in candidates:
+        # One row per event: saving the same event twice at once fails.
+        if event["source_id"] in seen:
+            skipped["listed twice"] += 1
+            continue
+        seen.add(event["source_id"])
+
         # The source itself can rule an event out, with a reason.
         if event.get("skip"):
             skipped[event["skip"]] += 1

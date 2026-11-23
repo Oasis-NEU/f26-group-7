@@ -1,8 +1,10 @@
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv()
+# The engine's own keys, from engine/.env (never the website's .env).
+load_dotenv(Path(__file__).parent / ".env")
 
 KEY_NAMES = ["SUPABASE_URL", "SUPABASE_SECRET_KEY", "TICKETMASTER_API_KEY"]
 

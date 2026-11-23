@@ -64,11 +64,11 @@ def test_never_sends_the_sites_own_columns():
 def test_counts_why_events_were_skipped():
     skipped = Counter()
     candidates = [
-        candidate(start_at="2026-12-01T20:00:00-05:00"),
-        candidate(texts=["Alumni jazz night"]),
-        candidate(texts=["Untitled"]),
-        candidate(lat=None, lng=None),
-        candidate(lat=42.3734, lng=-71.1189),
+        candidate(source_id="a", start_at="2026-12-01T20:00:00-05:00"),
+        candidate(source_id="b", texts=["Alumni jazz night"]),
+        candidate(source_id="c", texts=["Untitled"]),
+        candidate(source_id="d", lat=None, lng=None),
+        candidate(source_id="e", lat=42.3734, lng=-71.1189),
     ]
     assert finish(candidates, START, END, skipped) == []
     assert skipped == Counter(
@@ -80,6 +80,13 @@ def test_counts_why_events_were_skipped():
             "too far from our T stops": 1,
         }
     )
+
+
+def test_keeps_one_row_per_event():
+    skipped = Counter()
+    rows = finish([candidate(), candidate(title="Jazz night again")], START, END, skipped)
+    assert [row["title"] for row in rows] == ["Jazz night"]
+    assert skipped == Counter({"listed twice": 1})
 
 
 def test_a_source_can_rule_an_event_out():
