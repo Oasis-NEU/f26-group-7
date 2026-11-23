@@ -7,18 +7,46 @@ from niches import guess_niche
 from stops import where
 
 
+def _time(text):
+    return datetime.fromisoformat(text) if text else None
+
+
+def _clean(text):
+    """Trimmed text, or None when there's nothing there."""
+    if not text:
+        return None
+    return text.strip() or None
+
+
+def _prices(event):
+    """(price_min, price_max, is_free). All None when the price is unknown.
+    With only one end known, it's used for both ("from $20" shows as $20)."""
+    low, high = event.get("price_min"), event.get("price_max")
+    if low is None and high is None:
+        return None, None, None
+    low = high if low is None else low
+    high = low if high is None else high
+    low, high = sorted((float(low), float(high)))
+    return low, high, high == 0
+
+
 def finish(candidates, start, end, skipped):
     """Turn a source's candidates into rows for the database.
 
-    Each candidate is a dict with the event's details, plus `texts` (words
-    to judge it by), `lat` and `lng`. An event is kept only if it passes
-    every check. `skipped` counts why the others were dropped.
+    Each candidate is a standard dict (see sources/__init__.py) with the
+    event's details, plus `texts` (words to judge it by). An event is kept
+    only if it passes every check. `skipped` counts why the others were
+    dropped.
+
+    Every row has exactly the same columns, so they can be saved together.
+    The site's own columns (going, status, submitted_by) are never included,
+    so saving can't reset them.
     """
     rows = []
     for event in candidates:
-        when = datetime.fromisoformat(event["start_at"])
+        when = _time(event["start_at"])
         if not start <= when < end:
-            skipped["not in the next two weeks"] += 1
+            skipped["outside the dates searched"] += 1
             continue
 
         word = skip_reason(*event["texts"])
@@ -31,22 +59,44 @@ def finish(candidates, start, end, skipped):
             skipped["doesn't fit a niche"] += 1
             continue
 
+        if event.get("lat") is None or event.get("lng") is None:
+            skipped["no location"] += 1
+            continue
+
         spot = where(event["lat"], event["lng"])
         if spot is None:
             skipped["too far from our T stops"] += 1
             continue
 
+        ends = _time(event.get("ends_at"))
+        if ends is not None and ends <= when:
+            ends = None  # The database only accepts an end after the start.
+        price_min, price_max, is_free = _prices(event)
+
         rows.append(
             {
-                "title": event["title"],
+                "title": event["title"].strip(),
                 "niche": niche,
-                "venue": event["venue"],
+                "description": _clean(event.get("description")),
+                "image_url": event.get("image_url"),
+                "venue": _clean(event.get("venue")),
+                "address": _clean(event.get("address")),
+                "lat": event["lat"],
+                "lng": event["lng"],
                 "start_at": when.isoformat(),
-                "change_type": event.get("change_type"),
-                "adults_only": event.get("adults_only", False),
+                "ends_at": ends.isoformat() if ends else None,
+                "price_min": price_min,
+                "price_max": price_max,
+                "is_free": is_free,
+                "adults_only": bool(event.get("adults_only")),
+                # The source's own news ("cancelled", "postponed"). Changed
+                # times and venues are worked out later, in changes.py.
+                "change_type": event.get("status"),
+                "change_new_start": None,
+                "change_new_venue": None,
                 "source": event["source"],
                 "source_id": event["source_id"],
-                "source_url": event["source_url"],
+                "source_url": event.get("source_url"),
                 **spot,
             }
         )

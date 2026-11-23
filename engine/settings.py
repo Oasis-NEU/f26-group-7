@@ -10,7 +10,7 @@ SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY")
 TICKETMASTER_API_KEY = os.getenv("TICKETMASTER_API_KEY")
 
-DAYS_AHEAD = 14 # Look for events in the next 14 days
+DAYS_AHEAD = 30  # Look for events in the next 30 days, like the site
 MAX_WALK_METERS = 1000 # Max dist from a T stop to an event 
 WALK_METERS_PER_MINUTE = 80 # Average walking speed in meters per minute
 
