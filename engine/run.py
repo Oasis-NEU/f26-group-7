@@ -93,9 +93,14 @@ def _day(moment):
     return moment.astimezone(BOSTON).strftime("%a, %b %-d")
 
 
+def _day_and_time(moment):
+    return moment.astimezone(BOSTON).strftime("%a, %b %-d, %-I:%M %p")
+
+
 def format_report(reports, start, end, dry_run, note=None):
     lines = [
         "Espial engine" + (": dry run, nothing saved" if dry_run else ""),
+        f"Ran {_day_and_time(start)}",
         f"Events starting {_day(start)} to {_day(end)}",
     ]
     if note:
@@ -149,7 +154,8 @@ def main(argv=None):
     start = _now()
     end = start + timedelta(days=settings.DAYS_AHEAD)
     reports = [run_source(source, client, start, end, args.dry_run) for source in sources]
-    print(format_report(reports, start, end, args.dry_run, note))
+    # A blank line after, so reports appended to the schedule's log stay apart.
+    print(format_report(reports, start, end, args.dry_run, note) + "\n", flush=True)
     return 1 if any(report.error for report in reports) else 0
 
 

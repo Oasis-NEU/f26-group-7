@@ -124,6 +124,7 @@ def test_the_report():
     text = run.format_report(reports, START, END, dry_run=True)
     assert text.splitlines() == [
         "Espial engine: dry run, nothing saved",
+        "Ran Mon, Nov 23, 12:00 PM",
         "Events starting Mon, Nov 23 to Wed, Dec 23",
         "",
         "alpha",
