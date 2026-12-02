@@ -9,9 +9,10 @@
 -- never touched. Dates are "today + N days" in Boston time, so the events
 -- always land in the weeks the site shows.
 --
--- Stops, lines, neighborhoods and coordinates match engine/stops.py on
--- engine-v1. Each event is placed a short walk from its stop, in a
--- different direction for each event, so map pins don't stack up.
+-- Stops, lines, neighborhoods and coordinates match shared/stops.json,
+-- which the site and the engine both read. Each event is placed a short
+-- walk from its stop, in a different direction for each event, so map
+-- pins don't stack up.
 --
 -- What's covered, so every part of the site has something to show:
 --   - about 50 events over 30 days, in all 13 niches and at all 16 stops

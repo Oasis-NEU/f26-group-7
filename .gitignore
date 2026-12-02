@@ -25,7 +25,11 @@ dist-ssr
 
 # Secrets (Supabase keys go in .env)
 .env*
+# ...except the engine's template, which has no real keys
+!engine/.env.example
 
-# Python engine, later
+# Python engine
 engine/data/
+engine/.venv/
 __pycache__/
+.pytest_cache/

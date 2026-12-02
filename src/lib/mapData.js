@@ -2,7 +2,7 @@
 // draws. GeoJSON writes points as [longitude, latitude]: east-west first,
 // the opposite of how we usually say them.
 
-import { isCancelled } from './schedule'
+import { isOff } from './schedule'
 import { STOPS } from './stops'
 
 // Fenway to downtown, as [[west, south], [east, north]]. The map starts
@@ -28,7 +28,8 @@ export function eventsToGeoJSON(events, { selectedId, hoveredId } = {}) {
         title: event.title,
         selected: event.id === selectedId,
         hovered: event.id === hoveredId,
-        cancelled: isCancelled(event),
+        // Cancelled or postponed: drawn as a hollow pin.
+        off: isOff(event),
       },
       geometry: point(event.location),
     }))

@@ -1,7 +1,7 @@
 import { DEFAULT_FILTERS } from './filters'
 import { WALK_METERS_PER_MINUTE, distanceMeters } from './geo'
 import { NICHES } from './niches'
-import { actualStart, isCancelled, isOver } from './schedule'
+import { actualStart, isOff, isOver } from './schedule'
 import { findStop } from './stops'
 
 // "For you" on Home: a few upcoming events in your favorite niches,
@@ -25,7 +25,7 @@ export function pickForYou(events, homeStop, now = new Date()) {
   const stop = findStop(homeStop)
 
   return events
-    .filter((event) => !isCancelled(event) && !isOver(event, now))
+    .filter((event) => !isOff(event) && !isOver(event, now))
     .map((event) => {
       const meters =
         stop && event.location ? distanceMeters(stop, event.location) : null

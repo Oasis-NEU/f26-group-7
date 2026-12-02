@@ -1,0 +1,174 @@
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import pytest
+
+import database
+import run
+from fake_supabase import FakeClient
+
+NOW = datetime(2026, 11, 23, 17, 0, tzinfo=timezone.utc)
+START, END = NOW, NOW + timedelta(days=30)
+
+
+def candidate(source, source_id, title, hours=48, **extra):
+    """A candidate near Symphony, `hours` from now."""
+    return {
+        "title": title,
+        "texts": [title],
+        "start_at": (NOW + timedelta(hours=hours)).isoformat(),
+        "venue": "Example Hall",
+        "lat": 42.3427,
+        "lng": -71.0851,
+        "source": source,
+        "source_id": source_id,
+        **extra,
+    }
+
+
+def source(name, candidates):
+    """A pretend source: the same shape as a file in engine/sources/."""
+    return SimpleNamespace(NAME=name, fetch=lambda start, end: candidates)
+
+
+def broken(name, message):
+    def fetch(start, end):
+        raise RuntimeError(message)
+
+    return SimpleNamespace(NAME=name, fetch=fetch)
+
+
+ALPHA = source(
+    "alpha",
+    [
+        candidate("alpha", "1", "Jazz night"),
+        candidate("alpha", "2", "Vinyl swap"),
+        candidate("alpha", "3", "Alumni mixer"),  # a skip-word
+    ],
+)
+BETA = source("beta", [candidate("beta", "1", "Film night")])
+
+
+def test_saves_each_sources_events():
+    client = FakeClient()
+    reports = [run.run_source(s, client, START, END, dry_run=False) for s in (ALPHA, BETA)]
+    assert [(r.name, r.fetched, r.new, r.updated) for r in reports] == [("alpha", 3, 2, 0), ("beta", 1, 1, 0)]
+    assert reports[0].skipped == {'skip-word "alumni"': 1}
+    # Two sources can use the same id without clashing.
+    assert set(client.rows) == {("alpha", "1"), ("alpha", "2"), ("beta", "1")}
+
+
+def test_a_dry_run_saves_nothing():
+    client = FakeClient()
+    report = run.run_source(ALPHA, client, START, END, dry_run=True)
+    assert report.new == 2
+    assert client.upserts() == []
+
+
+def test_runs_without_a_database_for_a_dry_run():
+    report = run.run_source(ALPHA, None, START, END, dry_run=True)
+    assert report.error is None and report.new == 2
+
+
+def test_the_second_run_updates_and_notices_changes():
+    client = FakeClient()
+    run.run_source(ALPHA, client, START, END, dry_run=False)
+
+    delayed = source(
+        "alpha",
+        [
+            candidate("alpha", "1", "Jazz night", hours=50),
+            candidate("alpha", "2", "Vinyl swap", status="cancelled"),
+        ],
+    )
+    report = run.run_source(delayed, client, START, END, dry_run=False)
+    assert (report.new, report.updated) == (0, 2)
+    assert report.changes[0].startswith('Delayed: "Jazz night", now')
+    assert report.changes[1] == 'Cancelled: "Vinyl swap"'
+    assert client.rows[("alpha", "1")]["change_type"] == "delayed"
+    assert client.rows[("alpha", "2")]["change_type"] == "cancelled"
+    assert len(client.rows) == 2
+
+
+def test_one_source_failing_doesnt_stop_the_others():
+    client = FakeClient()
+    reports = [
+        run.run_source(s, client, START, END, dry_run=False)
+        for s in (broken("alpha", "API down"), BETA)
+    ]
+    assert reports[0].error == "API down"
+    assert reports[1].new == 1 and ("beta", "1") in client.rows
+
+
+def test_a_source_waiting_for_its_key_is_a_note_not_a_failure(monkeypatch, capsys):
+    from sources import NotSetUp
+
+    def fetch(start, end):
+        raise NotSetUp("TICKETMASTER_API_KEY isn't in engine/.env yet")
+
+    waiting = SimpleNamespace(NAME="ticketmaster", fetch=fetch)
+    monkeypatch.setattr(run, "SOURCES", [ALPHA, waiting])
+    monkeypatch.setattr(run, "_now", lambda: NOW)
+    monkeypatch.setattr(database, "connect", lambda: FakeClient())
+    assert run.main([]) == 0
+    out = capsys.readouterr().out
+    assert "ticketmaster\n  Not set up yet: TICKETMASTER_API_KEY isn't in engine/.env yet" in out
+
+
+def test_the_report():
+    client = FakeClient()
+    reports = [
+        run.run_source(ALPHA, client, START, END, dry_run=True),
+        run.run_source(broken("beta", "API down"), client, START, END, dry_run=True),
+    ]
+    text = run.format_report(reports, START, END, dry_run=True)
+    assert text.splitlines() == [
+        "Espial engine: dry run, nothing saved",
+        "Events starting Mon, Nov 23 to Wed, Dec 23",
+        "",
+        "alpha",
+        "  Fetched 3",
+        "  Kept 2: 2 new, 0 already saved",
+        "  Skipped 1:",
+        '    1  skip-word "alumni"',
+        "",
+        "beta",
+        "  Failed: API down",
+    ]
+
+
+# ── Starting it from the command line ──────────────────────────────────
+
+
+@pytest.fixture
+def two_sources(monkeypatch):
+    monkeypatch.setattr(run, "SOURCES", [ALPHA, broken("beta", "API down")])
+    # Pretend it's NOW, so the sample events are always in the coming month.
+    monkeypatch.setattr(run, "_now", lambda: NOW)
+
+
+def test_main_runs_every_source_and_reports_a_failure(monkeypatch, capsys, two_sources):
+    client = FakeClient()
+    monkeypatch.setattr(database, "connect", lambda: client)
+    assert run.main([]) == 1  # beta failed
+    out = capsys.readouterr().out
+    assert "alpha\n  Fetched 3" in out and "Failed: API down" in out
+    assert ("alpha", "1") in client.rows
+
+
+def test_main_can_run_one_source(monkeypatch, capsys, two_sources):
+    monkeypatch.setattr(database, "connect", lambda: FakeClient())
+    assert run.main(["--source", "alpha"]) == 0
+    assert "beta" not in capsys.readouterr().out
+
+
+def test_main_needs_a_database_to_save(monkeypatch, capsys, two_sources):
+    def no_keys():
+        raise RuntimeError("SUPABASE_SECRET_KEY missing from engine/.env")
+
+    monkeypatch.setattr(database, "connect", no_keys)
+    assert run.main([]) == 1
+    assert "Can't save: SUPABASE_SECRET_KEY missing" in capsys.readouterr().out
+
+    assert run.main(["--dry-run", "--source", "alpha"]) == 0
+    assert "every event counts as new" in capsys.readouterr().out

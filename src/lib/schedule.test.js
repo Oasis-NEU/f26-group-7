@@ -4,6 +4,7 @@ import {
   actualStart,
   actualVenue,
   isHappening,
+  isOff,
   isOver,
   nextEvent,
 } from './schedule'
@@ -74,6 +75,17 @@ describe('isOver', () => {
   })
 })
 
+describe('isOff', () => {
+  it('is true for cancelled and postponed events only', () => {
+    expect(isOff(event({ change: { type: 'cancelled' } }))).toBe(true)
+    expect(isOff(event({ change: { type: 'postponed' } }))).toBe(true)
+    expect(isOff(event({ change: { type: 'detour', newVenue: 'X' } }))).toBe(
+      false,
+    )
+    expect(isOff(event())).toBe(false)
+  })
+})
+
 describe('nextEvent', () => {
   it('skips events that are over', () => {
     const over = event({ id: 1, start: at('12:00'), end: at('13:00') })
@@ -97,6 +109,12 @@ describe('nextEvent', () => {
     const cancelled = event({ id: 1, change: { type: 'cancelled' } })
     const later = event({ id: 2, start: at('20:00'), end: at('22:00') })
     expect(nextEvent([cancelled, later], at('16:00')).id).toBe(2)
+  })
+
+  it('skips postponed events', () => {
+    const postponed = event({ id: 1, change: { type: 'postponed' } })
+    const later = event({ id: 2, start: at('20:00'), end: at('22:00') })
+    expect(nextEvent([postponed, later], at('16:00')).id).toBe(2)
   })
 
   it('orders by the actual time after a change', () => {

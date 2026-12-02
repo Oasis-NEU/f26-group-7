@@ -1,0 +1,390 @@
+{
+  "events": [
+    {
+      "event": {
+        "id": 101,
+        "title": "University Orchestra",
+        "status": "live",
+        "experience": "inperson",
+        "location_name": "Example Concert Hall",
+        "address": "Huntington Ave, Boston, MA 02115",
+        "geo": {
+          "latitude": "42.3418",
+          "longitude": "-71.0880"
+        },
+        "free": true,
+        "ticket_cost": "Free",
+        "description_text": "About University Orchestra.",
+        "photo_url": "https://images.example/101.jpg",
+        "localist_url": "https://calendar.example.edu/event/101",
+        "filters": {
+          "event_types": [
+            {
+              "name": "Music",
+              "id": 0
+            }
+          ]
+        },
+        "event_instances": [
+          {
+            "event_instance": {
+              "id": 1001,
+              "event_id": 101,
+              "start": "2026-12-04T20:00:00-05:00",
+              "end": "2026-12-04T22:00:00-05:00",
+              "all_day": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "event": {
+        "id": 102,
+        "title": "Workshop: Python for Poets",
+        "status": "live",
+        "experience": "virtual",
+        "location_name": "",
+        "address": "",
+        "geo": {
+          "latitude": null,
+          "longitude": null
+        },
+        "free": false,
+        "ticket_cost": null,
+        "description_text": "About Workshop: Python for Poets.",
+        "photo_url": "https://images.example/102.jpg",
+        "localist_url": "https://calendar.example.edu/event/102",
+        "filters": {
+          "event_types": [
+            {
+              "name": "Workshop",
+              "id": 0
+            }
+          ]
+        },
+        "event_instances": [
+          {
+            "event_instance": {
+              "id": 1002,
+              "event_id": 102,
+              "start": "2026-12-05T11:00:00-05:00",
+              "end": null,
+              "all_day": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "event": {
+        "id": 103,
+        "title": "Prints on View",
+        "status": "live",
+        "experience": "inperson",
+        "location_name": "Example Gallery",
+        "address": "Huntington Ave, Boston, MA 02115",
+        "geo": {
+          "latitude": "42.3418",
+          "longitude": "-71.0880"
+        },
+        "free": false,
+        "ticket_cost": null,
+        "description_text": "About Prints on View.",
+        "photo_url": "https://images.example/103.jpg",
+        "localist_url": "https://calendar.example.edu/event/103",
+        "filters": {
+          "event_types": [
+            {
+              "name": "Exhibition",
+              "id": 0
+            }
+          ]
+        },
+        "event_instances": [
+          {
+            "event_instance": {
+              "id": 1003,
+              "event_id": 103,
+              "start": "2026-12-03T00:00:00-05:00",
+              "end": null,
+              "all_day": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "event": {
+        "id": 104,
+        "title": "Morning Sketch Club",
+        "status": "live",
+        "experience": "inperson",
+        "location_name": "Example Studio",
+        "address": "Huntington Ave, Boston, MA 02115",
+        "geo": {
+          "latitude": "42.3418",
+          "longitude": "-71.0880"
+        },
+        "free": false,
+        "ticket_cost": null,
+        "description_text": "About Morning Sketch Club.",
+        "photo_url": "https://images.example/104.jpg",
+        "localist_url": "https://calendar.example.edu/event/104",
+        "filters": {
+          "event_types": [
+            {
+              "name": "Workshop",
+              "id": 0
+            }
+          ]
+        },
+        "event_instances": [
+          {
+            "event_instance": {
+              "id": 1043,
+              "event_id": 104,
+              "start": "2026-12-03T09:00:00-05:00",
+              "end": null,
+              "all_day": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "event": {
+        "id": 104,
+        "title": "Morning Sketch Club",
+        "status": "live",
+        "experience": "inperson",
+        "location_name": "Example Studio",
+        "address": "Huntington Ave, Boston, MA 02115",
+        "geo": {
+          "latitude": "42.3418",
+          "longitude": "-71.0880"
+        },
+        "free": false,
+        "ticket_cost": null,
+        "description_text": "About Morning Sketch Club.",
+        "photo_url": "https://images.example/104.jpg",
+        "localist_url": "https://calendar.example.edu/event/104",
+        "filters": {
+          "event_types": [
+            {
+              "name": "Workshop",
+              "id": 0
+            }
+          ]
+        },
+        "event_instances": [
+          {
+            "event_instance": {
+              "id": 1044,
+              "event_id": 104,
+              "start": "2026-12-04T09:00:00-05:00",
+              "end": null,
+              "all_day": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "event": {
+        "id": 104,
+        "title": "Morning Sketch Club",
+        "status": "live",
+        "experience": "inperson",
+        "location_name": "Example Studio",
+        "address": "Huntington Ave, Boston, MA 02115",
+        "geo": {
+          "latitude": "42.3418",
+          "longitude": "-71.0880"
+        },
+        "free": false,
+        "ticket_cost": null,
+        "description_text": "About Morning Sketch Club.",
+        "photo_url": "https://images.example/104.jpg",
+        "localist_url": "https://calendar.example.edu/event/104",
+        "filters": {
+          "event_types": [
+            {
+              "name": "Workshop",
+              "id": 0
+            }
+          ]
+        },
+        "event_instances": [
+          {
+            "event_instance": {
+              "id": 1045,
+              "event_id": 104,
+              "start": "2026-12-05T09:00:00-05:00",
+              "end": null,
+              "all_day": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "event": {
+        "id": 104,
+        "title": "Morning Sketch Club",
+        "status": "live",
+        "experience": "inperson",
+        "location_name": "Example Studio",
+        "address": "Huntington Ave, Boston, MA 02115",
+        "geo": {
+          "latitude": "42.3418",
+          "longitude": "-71.0880"
+        },
+        "free": false,
+        "ticket_cost": null,
+        "description_text": "About Morning Sketch Club.",
+        "photo_url": "https://images.example/104.jpg",
+        "localist_url": "https://calendar.example.edu/event/104",
+        "filters": {
+          "event_types": [
+            {
+              "name": "Workshop",
+              "id": 0
+            }
+          ]
+        },
+        "event_instances": [
+          {
+            "event_instance": {
+              "id": 1046,
+              "event_id": 104,
+              "start": "2026-12-06T09:00:00-05:00",
+              "end": null,
+              "all_day": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "event": {
+        "id": 104,
+        "title": "Morning Sketch Club",
+        "status": "live",
+        "experience": "inperson",
+        "location_name": "Example Studio",
+        "address": "Huntington Ave, Boston, MA 02115",
+        "geo": {
+          "latitude": "42.3418",
+          "longitude": "-71.0880"
+        },
+        "free": false,
+        "ticket_cost": null,
+        "description_text": "About Morning Sketch Club.",
+        "photo_url": "https://images.example/104.jpg",
+        "localist_url": "https://calendar.example.edu/event/104",
+        "filters": {
+          "event_types": [
+            {
+              "name": "Workshop",
+              "id": 0
+            }
+          ]
+        },
+        "event_instances": [
+          {
+            "event_instance": {
+              "id": 1047,
+              "event_id": 104,
+              "start": "2026-12-07T09:00:00-05:00",
+              "end": null,
+              "all_day": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "event": {
+        "id": 105,
+        "title": "Student Theater: A New Play",
+        "status": "live",
+        "experience": "inperson",
+        "location_name": "Example Black Box",
+        "address": "Huntington Ave, Boston, MA 02115",
+        "geo": {
+          "latitude": "42.3418",
+          "longitude": "-71.0880"
+        },
+        "free": false,
+        "ticket_cost": "$5 students, $10 general",
+        "description_text": "About Student Theater: A New Play.",
+        "photo_url": "https://images.example/105.jpg",
+        "localist_url": "https://calendar.example.edu/event/105",
+        "filters": {
+          "event_types": [
+            {
+              "name": "Theater",
+              "id": 0
+            }
+          ]
+        },
+        "event_instances": [
+          {
+            "event_instance": {
+              "id": 1005,
+              "event_id": 105,
+              "start": "2026-12-06T19:30:00-05:00",
+              "end": null,
+              "all_day": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "event": {
+        "id": 106,
+        "title": "CANCELED: Poetry Reading",
+        "status": "live",
+        "experience": "inperson",
+        "location_name": "Example Library",
+        "address": "Huntington Ave, Boston, MA 02115",
+        "geo": {
+          "latitude": "42.3418",
+          "longitude": "-71.0880"
+        },
+        "free": false,
+        "ticket_cost": null,
+        "description_text": "About CANCELED: Poetry Reading.",
+        "photo_url": "https://images.example/106.jpg",
+        "localist_url": "https://calendar.example.edu/event/106",
+        "filters": {
+          "event_types": [
+            {
+              "name": "Reading",
+              "id": 0
+            }
+          ]
+        },
+        "event_instances": [
+          {
+            "event_instance": {
+              "id": 1006,
+              "event_id": 106,
+              "start": "2026-12-07T18:00:00-05:00",
+              "end": null,
+              "all_day": false
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "page": {
+    "current": 1,
+    "size": 100,
+    "total": 1,
+    "total_items": 10
+  }
+}

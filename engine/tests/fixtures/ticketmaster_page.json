@@ -1,0 +1,214 @@
+{
+  "_embedded": {
+    "events": [
+      {
+        "name": "The Example Band",
+        "type": "event",
+        "id": "tm-concert",
+        "url": "https://www.ticketmaster.com/event/tm-concert",
+        "images": [
+          {
+            "ratio": "16_9",
+            "url": "https://img.example/wide.jpg",
+            "width": 1024,
+            "fallback": false
+          },
+          {
+            "ratio": "4_3",
+            "url": "https://img.example/small43.jpg",
+            "width": 305,
+            "fallback": false
+          },
+          {
+            "ratio": "4_3",
+            "url": "https://img.example/big43.jpg",
+            "width": 640,
+            "fallback": false
+          },
+          {
+            "ratio": "4_3",
+            "url": "https://img.example/generic.jpg",
+            "width": 2048,
+            "fallback": true
+          }
+        ],
+        "dates": {
+          "start": {
+            "localDate": "2026-11-25",
+            "localTime": "20:00:00",
+            "dateTime": "2026-11-26T01:00:00Z",
+            "dateTBD": false,
+            "dateTBA": false,
+            "timeTBA": false,
+            "noSpecificTime": false
+          },
+          "timezone": "America/New_York",
+          "status": { "code": "onsale" }
+        },
+        "classifications": [
+          {
+            "primary": true,
+            "segment": { "id": "KZFzniwnSyZfZ7v7nJ", "name": "Music" },
+            "genre": { "id": "KnvZfZ7vAeA", "name": "Rock" },
+            "subGenre": { "id": "KZazBEonSMnZfZ7v6F1", "name": "Pop" }
+          }
+        ],
+        "info": "Visa presale. Children under 2 free. Tickets available online.",
+        "priceRanges": [
+          { "type": "standard", "currency": "USD", "min": 35.0, "max": 75.5 },
+          {
+            "type": "standard including fees",
+            "currency": "USD",
+            "min": 42.1,
+            "max": 89.0
+          }
+        ],
+        "ageRestrictions": { "legalAgeEnforced": true },
+        "_embedded": {
+          "venues": [
+            {
+              "name": "Example Hall",
+              "id": "venue-1",
+              "postalCode": "02215",
+              "city": { "name": "Boston" },
+              "state": { "name": "Massachusetts", "stateCode": "MA" },
+              "address": { "line1": "Lansdowne St" },
+              "location": { "longitude": "-71.0960", "latitude": "42.3470" }
+            }
+          ]
+        }
+      },
+      {
+        "name": "Downtown Comedy Night",
+        "type": "event",
+        "id": "tm-comedy",
+        "url": "https://www.ticketmaster.com/event/tm-comedy",
+        "images": [],
+        "dates": {
+          "start": {
+            "localDate": "2026-11-27",
+            "localTime": "19:30:00",
+            "dateTime": "2026-11-28T00:30:00Z"
+          },
+          "status": { "code": "cancelled" }
+        },
+        "classifications": [
+          {
+            "primary": true,
+            "segment": { "name": "Arts & Theatre" },
+            "genre": { "name": "Comedy" },
+            "subGenre": { "name": "Comedy" }
+          }
+        ],
+        "_embedded": {
+          "venues": [
+            {
+              "name": "Example Theatre",
+              "postalCode": "02111",
+              "city": { "name": "Boston" },
+              "state": { "stateCode": "MA" },
+              "address": { "line1": "Tremont St" },
+              "location": { "longitude": "-71.0630", "latitude": "42.3540" }
+            }
+          ]
+        }
+      },
+      {
+        "name": "Boston vs. Example City",
+        "type": "event",
+        "id": "tm-game",
+        "url": "https://www.ticketmaster.com/event/tm-game",
+        "dates": {
+          "start": { "dateTime": "2026-11-29T00:00:00Z" },
+          "status": { "code": "onsale" }
+        },
+        "classifications": [
+          {
+            "primary": true,
+            "segment": { "name": "Sports" },
+            "genre": { "name": "Basketball" },
+            "subGenre": { "name": "NBA" }
+          }
+        ],
+        "_embedded": {
+          "venues": [
+            {
+              "name": "Example Arena",
+              "location": { "longitude": "-71.0621", "latitude": "42.3662" }
+            }
+          ]
+        }
+      },
+      {
+        "name": "Mystery Venue Jazz",
+        "type": "event",
+        "id": "tm-no-location",
+        "url": "https://www.ticketmaster.com/event/tm-no-location",
+        "dates": {
+          "start": { "dateTime": "2026-11-30T00:00:00Z" },
+          "status": { "code": "rescheduled" }
+        },
+        "classifications": [
+          {
+            "primary": true,
+            "segment": { "name": "Music" },
+            "genre": { "name": "Jazz" },
+            "subGenre": { "name": "Undefined" }
+          }
+        ],
+        "_embedded": { "venues": [{ "name": "Somewhere" }] }
+      },
+      {
+        "name": "Opera Gala, Time to Be Announced",
+        "type": "event",
+        "id": "tm-tba",
+        "url": "https://www.ticketmaster.com/event/tm-tba",
+        "dates": {
+          "start": { "localDate": "2026-12-05", "timeTBA": true },
+          "status": { "code": "postponed" }
+        },
+        "classifications": [
+          {
+            "primary": true,
+            "segment": { "name": "Arts & Theatre" },
+            "genre": { "name": "Opera" }
+          }
+        ],
+        "_embedded": {
+          "venues": [
+            {
+              "name": "Example Opera House",
+              "location": { "longitude": "-71.0617", "latitude": "42.3545" }
+            }
+          ]
+        }
+      },
+      {
+        "name": "PARKING: The Example Band",
+        "type": "event",
+        "id": "tm-parking",
+        "url": "https://www.ticketmaster.com/event/tm-parking",
+        "dates": {
+          "start": { "dateTime": "2026-11-26T01:00:00Z" },
+          "status": { "code": "onsale" }
+        },
+        "classifications": [
+          {
+            "primary": true,
+            "segment": { "name": "Music" },
+            "genre": { "name": "Rock" }
+          }
+        ],
+        "_embedded": {
+          "venues": [
+            {
+              "name": "Example Hall Garage",
+              "location": { "longitude": "-71.0960", "latitude": "42.3470" }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "page": { "size": 100, "totalElements": 6, "totalPages": 1, "number": 0 }
+}

@@ -24,6 +24,10 @@ numbered and run in order, like commits for the database.
 | `0005_profiles_details.sql` | Profile details (username, bio, school, home stop, privacy, role, onboarding), private columns readable only through `my_profile()`, safer profile editing, and the `avatars` photo bucket |
 | `0006_rsvps_and_saves.sql` | Going/Interested on RSVPs (only the status can change), a going count that only counts Going, and the private `saves` table |
 | `0007_search_events.sql` | `search_events()`: one search for words (matching the start of words, so "rec" finds "records"), dates, niches, walking distance from a stop, and price, plus the `distance_m()` helper |
+| `0008_postponed.sql` | Allows `'postponed'` as a changed plan (off for now, new date to come), which the engine sets |
+
+Before running `0008_postponed.sql`, run the read-only check at the top
+of the file: it confirms the name of the rule it replaces.
 
 ### Rules
 
@@ -102,5 +106,13 @@ These live in the dashboard under **Authentication**, not in a migration:
 ## Keys
 
 The website uses the public anon key from `.env`. It can only do what the
-security rules allow. The engine uses the secret key, which never goes in
-the website or in git.
+security rules allow. The engine uses the secret key, from `engine/.env`,
+which never goes in the website or in git.
+
+## Rows from the engine
+
+The engine (`engine/run.py`) saves events with `source` set to where they
+came from (`'northeastern'`, `'massart'`, `'suffolk'`, `'ticketmaster'`) and `source_id` set to that site's own id. It
+updates them on every run, matching on `(source, source_id)`, and never
+touches `going`, `status` or `submitted_by`, or rows from other sources
+such as the sample events (`'seed'`). See `engine/README.md`.
