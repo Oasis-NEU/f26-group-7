@@ -3,12 +3,12 @@
 https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/
 Needs TICKETMASTER_API_KEY in engine/.env (free: developer.ticketmaster.com
 -> My Apps -> Consumer Key). Ticketmaster allows 5 requests a second and
-5,000 a day; a run uses at most 10.
+5,000 a day; a run usually uses 5 to 15.
 """
 
 import re
 import time
-from datetime import timezone
+from datetime import timedelta, timezone
 
 import requests
 
@@ -18,14 +18,19 @@ NAME = "ticketmaster"
 
 API = "https://app.ticketmaster.com/discovery/v2/events.json"
 
-# Halfway between Fenway and downtown. Two miles from here reaches every
+# Halfway between Fenway and downtown (42.3480, -71.0790), written as a
+# geohash: a short code for a spot on the map, which is how Ticketmaster
+# wants it ("latlong" is deprecated). Two miles from here reaches every
 # stop; the engine then keeps only events near one of them.
-CENTER = "42.3480,-71.0790"
+GEOPOINT = "drt2yt1"
 RADIUS_MILES = 2
 
 PAGE_SIZE = 100
-# Ticketmaster won't give anything past the 1,000th result.
+# Ticketmaster won't give anything past the 1,000th result of a search,
+# and it lists every performance of a show separately, so a month of
+# events could pass that. Searching a week at a time keeps well under it.
 MAX_RESULTS = 1000
+WINDOW = timedelta(days=7)
 # A short wait between pages, to stay well under 5 requests a second.
 PAUSE_SECONDS = 0.25
 
@@ -63,7 +68,7 @@ def _api_time(moment):
 def _get_page(get, page, start, end):
     params = {
         "apikey": settings.TICKETMASTER_API_KEY,
-        "latlong": CENTER,
+        "geoPoint": GEOPOINT,
         "radius": RADIUS_MILES,
         "unit": "miles",
         "startDateTime": _api_time(start),
@@ -95,17 +100,33 @@ def fetch(start, end, get=requests.get, pause=time.sleep):
         raise RuntimeError("TICKETMASTER_API_KEY is missing from engine/.env")
 
     candidates = []
-    page = 0
-    while True:
-        data = _get_page(get, page, start, end)
-        events = data.get("_embedded", {}).get("events", [])
-        candidates += [to_candidate(event) for event in events]
+    requests_made = 0
+    for window_start, window_end in windows(start, end):
+        page = 0
+        while True:
+            if requests_made:
+                pause(PAUSE_SECONDS)
+            data = _get_page(get, page, window_start, window_end)
+            requests_made += 1
+            events = data.get("_embedded", {}).get("events", [])
+            candidates += [to_candidate(event) for event in events]
 
-        page += 1
-        total_pages = data.get("page", {}).get("totalPages", 0)
-        if page >= total_pages or (page + 1) * PAGE_SIZE > MAX_RESULTS:
-            return candidates
-        pause(PAUSE_SECONDS)
+            page += 1
+            total_pages = data.get("page", {}).get("totalPages", 0)
+            if page >= total_pages or (page + 1) * PAGE_SIZE > MAX_RESULTS:
+                break
+    # An event right on the edge of two weeks can come back twice;
+    # finish() keeps one.
+    return candidates
+
+
+def windows(start, end):
+    """The time from start to end, cut into weeks: (from, to) pairs that
+    meet exactly, with no gaps and no overlaps."""
+    while start < end:
+        stop = min(start + WINDOW, end)
+        yield start, stop
+        start = stop
 
 
 def _classification(event):
@@ -156,7 +177,12 @@ def _location(venue):
 
 
 def _prices(event):
+    """The ticket price range in dollars. Ticketmaster can list the price
+    both without and with fees; use the "standard" one (without fees) when
+    there is one, so the two are never mixed."""
     ranges = [r for r in event.get("priceRanges") or [] if r.get("currency", "USD") == "USD"]
+    standard = [r for r in ranges if r.get("type") == "standard"]
+    ranges = standard or ranges
     lows = [r["min"] for r in ranges if r.get("min") is not None]
     highs = [r["max"] for r in ranges if r.get("max") is not None]
     return (min(lows) if lows else None), (max(highs) if highs else None)

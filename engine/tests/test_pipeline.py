@@ -115,6 +115,21 @@ def test_prices():
     assert (unknown["price_min"], unknown["price_max"], unknown["is_free"]) == (None, None, None)
 
 
+def test_skips_a_start_time_without_a_time_zone_instead_of_failing():
+    skipped = Counter()
+    candidates = [
+        candidate(source_id="a", start_at="2026-10-14T20:00:00"),
+        candidate(source_id="b"),
+    ]
+    rows = finish(candidates, START, END, skipped)
+    assert [row["source_id"] for row in rows] == ["b"]
+    assert skipped == Counter({"start time has no time zone": 1})
+
+
+def test_drops_an_end_time_without_a_time_zone():
+    assert finish_one(ends_at="2026-10-14T22:00:00")["ends_at"] is None
+
+
 def test_drops_an_end_time_that_isnt_after_the_start():
     assert finish_one(ends_at="2026-10-14T22:00:00-04:00")["ends_at"] == "2026-10-14T22:00:00-04:00"
     assert finish_one(ends_at="2026-10-14T19:00:00-04:00")["ends_at"] is None

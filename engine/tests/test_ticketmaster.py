@@ -1,6 +1,6 @@
 import json
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -15,6 +15,7 @@ EVENTS = {event["id"]: event for event in PAGE["_embedded"]["events"]}
 
 START = datetime(2026, 11, 23, tzinfo=timezone.utc)
 END = datetime(2026, 12, 23, tzinfo=timezone.utc)
+ONE_WEEK = START + timedelta(days=7)
 
 
 def candidate(event_id):
@@ -66,9 +67,16 @@ def test_a_concert():
     assert c["address"] == "Lansdowne St, Boston, MA 02215"
     assert (c["lat"], c["lng"]) == (42.347, -71.096)
     assert c["niche"] == "Live music"
-    assert (c["price_min"], c["price_max"]) == (35.0, 89.0)
+    # The price without fees; the with-fees range isn't mixed in.
+    assert (c["price_min"], c["price_max"]) == (35.0, 75.5)
     assert c["adults_only"] is True
     assert c["status"] is None and c["skip"] is None
+
+
+def test_uses_the_with_fees_price_when_its_the_only_one():
+    event = {**EVENTS["tm-concert"], "priceRanges": [{"type": "standard including fees", "currency": "USD", "min": 42.1, "max": 89.0}]}
+    c = ticketmaster.to_candidate(event)
+    assert (c["price_min"], c["price_max"]) == (42.1, 89.0)
 
 
 def test_picks_the_widest_real_4_by_3_picture():
@@ -136,23 +144,40 @@ def test_the_whole_page_through_the_pipeline():
 def test_asks_for_the_right_area_and_dates():
     get = FakeGet([PAGE])
     ticketmaster.fetch(START, END, get=get, pause=lambda s: None)
-    params = get.calls[0]
-    assert params["apikey"] == "secret-test-key"
-    assert params["latlong"] == ticketmaster.CENTER
-    assert params["startDateTime"] == "2026-11-23T00:00:00Z"
-    assert params["endDateTime"] == "2026-12-23T00:00:00Z"
+    first, last = get.calls[0], get.calls[-1]
+    assert first["apikey"] == "secret-test-key"
+    assert first["geoPoint"] == "drt2yt1" and "latlong" not in first
+    # A week at a time, from the start to the end.
+    assert first["startDateTime"] == "2026-11-23T00:00:00Z"
+    assert first["endDateTime"] == "2026-11-30T00:00:00Z"
+    assert last["endDateTime"] == "2026-12-23T00:00:00Z"
+
+
+def test_cuts_the_dates_into_weeks_with_no_gaps():
+    weeks = list(ticketmaster.windows(START, END))
+    assert [(b - a).days for a, b in weeks] == [7, 7, 7, 7, 2]
+    assert weeks[0][0] == START and weeks[-1][1] == END
+    for (_, end_of_one), (start_of_next, _) in zip(weeks, weeks[1:]):
+        assert end_of_one == start_of_next
+
+
+def test_searches_every_week():
+    get = FakeGet([PAGE])
+    candidates = ticketmaster.fetch(START, END, get=get, pause=lambda s: None)
+    assert len(get.calls) == 5
+    assert len(candidates) == 5 * len(EVENTS)
 
 
 def test_reads_every_page():
     get = FakeGet([page(0, 3), page(1, 3), page(2, 3)])
-    candidates = ticketmaster.fetch(START, END, get=get, pause=lambda s: None)
+    candidates = ticketmaster.fetch(START, ONE_WEEK, get=get, pause=lambda s: None)
     assert [call["page"] for call in get.calls] == [0, 1, 2]
     assert len(candidates) == 3
 
 
 def test_stops_at_ticketmasters_1000_result_limit():
     get = FakeGet([page(n, 50) for n in range(50)])
-    ticketmaster.fetch(START, END, get=get, pause=lambda s: None)
+    ticketmaster.fetch(START, ONE_WEEK, get=get, pause=lambda s: None)
     assert len(get.calls) == 10
 
 

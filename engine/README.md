@@ -54,7 +54,7 @@ The yellow alerts on the site come from four columns: `change_type`, `change_new
 3. **Add the keys.** Copy `engine/.env.example` to `engine/.env` and fill it in. `engine/.env` is ignored by git.
    - **`SUPABASE_URL`:** the same project URL the website uses.
    - **`SUPABASE_SECRET_KEY`:** Supabase → Project Settings → API Keys → the **secret** key (`sb_secret_…`, or the older `service_role` key). It can change anything in the database, so it never goes in the website, in git, or in a message.
-   - **`TICKETMASTER_API_KEY`:** developer.ticketmaster.com → My Apps → **Consumer Key**. It's free: 5,000 requests a day, and a run uses at most 10.
+   - **`TICKETMASTER_API_KEY`:** developer.ticketmaster.com → My Apps → **Consumer Key**. It's free: 5,000 requests a day, and a run usually uses 5 to 15.
 
    Check them with `engine/.venv/bin/python engine/settings.py`, which prints only Set or Missing, never the keys.
 

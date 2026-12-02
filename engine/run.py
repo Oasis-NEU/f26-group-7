@@ -101,6 +101,12 @@ def format_report(reports, start, end, dry_run, note=None):
     return "\n".join(lines)
 
 
+def _now():
+    """The current time. Tests swap this for a fixed time, so they give the
+    same answer on any day."""
+    return datetime.now(timezone.utc).replace(microsecond=0)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Fetch, judge and save events.")
     parser.add_argument("--dry-run", action="store_true", help="do everything except save")
@@ -118,7 +124,7 @@ def main(argv=None):
         client = None
         note = f"No database ({error}), so every event counts as new."
 
-    start = datetime.now(timezone.utc).replace(microsecond=0)
+    start = _now()
     end = start + timedelta(days=settings.DAYS_AHEAD)
     reports = [run_source(source, client, start, end, args.dry_run) for source in sources]
     print(format_report(reports, start, end, args.dry_run, note))

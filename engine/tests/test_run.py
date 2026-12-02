@@ -128,6 +128,8 @@ def test_the_report():
 @pytest.fixture
 def two_sources(monkeypatch):
     monkeypatch.setattr(run, "SOURCES", [ALPHA, broken("beta", "API down")])
+    # Pretend it's NOW, so the sample events are always in the coming month.
+    monkeypatch.setattr(run, "_now", lambda: NOW)
 
 
 def test_main_runs_every_source_and_reports_a_failure(monkeypatch, capsys, two_sources):

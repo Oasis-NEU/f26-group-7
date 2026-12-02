@@ -56,7 +56,12 @@ def finish(candidates, start, end, skipped):
             skipped[event["skip"]] += 1
             continue
 
-        when = _time(event["start_at"])
+        when = _time(event.get("start_at"))
+        # Without a time zone, "7 PM" could be any city's 7 PM, and it can't
+        # be compared with our dates. Skip that one event, not the source.
+        if when is None or when.tzinfo is None:
+            skipped["start time has no time zone"] += 1
+            continue
         if not start <= when < end:
             skipped["outside the dates searched"] += 1
             continue
@@ -81,7 +86,7 @@ def finish(candidates, start, end, skipped):
             continue
 
         ends = _time(event.get("ends_at"))
-        if ends is not None and ends <= when:
+        if ends is not None and (ends.tzinfo is None or ends <= when):
             ends = None  # The database only accepts an end after the start.
         price_min, price_max, is_free = _prices(event)
 

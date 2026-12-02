@@ -26,6 +26,9 @@ numbered and run in order, like commits for the database.
 | `0007_search_events.sql` | `search_events()`: one search for words (matching the start of words, so "rec" finds "records"), dates, niches, walking distance from a stop, and price, plus the `distance_m()` helper |
 | `0008_postponed.sql` | Allows `'postponed'` as a changed plan (off for now, new date to come), which the engine sets |
 
+Before running `0008_postponed.sql`, run the read-only check at the top
+of the file: it confirms the name of the rule it replaces.
+
 ### Rules
 
 1. **Never change the database by clicking around the dashboard.** Every
