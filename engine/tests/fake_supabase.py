@@ -1,13 +1,18 @@
 """A pretend Supabase connection for tests: it keeps rows in a dict and
 records every request, so tests never touch the real database."""
 
+from datetime import datetime
 from types import SimpleNamespace
+
+
+def _time(text):
+    return datetime.fromisoformat(text)
 
 
 class FakeQuery:
     def __init__(self, client):
         self.client = client
-        self.filters = {}
+        self.checks = []  # (column, test) pairs every matching row passes
         self.action = None
 
     def select(self, columns):
@@ -15,32 +20,52 @@ class FakeQuery:
         return self
 
     def eq(self, column, value):
-        self.filters[column] = {value}
+        self.checks.append((column, lambda v: v == value))
         return self
 
     def in_(self, column, values):
-        self.filters[column] = set(values)
+        values = set(values)
+        self.checks.append((column, lambda v: v in values))
+        return self
+
+    def gte(self, column, value):
+        self.checks.append((column, lambda v: v is not None and _time(v) >= _time(value)))
+        return self
+
+    def lt(self, column, value):
+        self.checks.append((column, lambda v: v is not None and _time(v) < _time(value)))
         return self
 
     def upsert(self, rows, on_conflict):
         self.action = ("upsert", rows, on_conflict)
         return self
 
+    def update(self, values):
+        self.action = ("update", values)
+        return self
+
+    def _matching(self):
+        return [
+            row
+            for row in self.client.rows.values()
+            if all(test(row.get(column)) for column, test in self.checks)
+        ]
+
     def execute(self):
         self.client.requests.append(self.action)
-        if self.action[0] == "upsert":
+        kind = self.action[0]
+        if kind == "upsert":
             _, rows, _ = self.action
             for row in rows:
                 key = (row["source"], row["source_id"])
                 self.client.rows[key] = {**self.client.rows.get(key, {}), **row}
             return SimpleNamespace(data=rows)
-
-        found = [
-            row
-            for row in self.client.rows.values()
-            if all(row.get(column) in values for column, values in self.filters.items())
-        ]
-        return SimpleNamespace(data=found)
+        if kind == "update":
+            matching = self._matching()
+            for row in matching:
+                row.update(self.action[1])
+            return SimpleNamespace(data=matching)
+        return SimpleNamespace(data=[dict(row) for row in self._matching()])
 
 
 class FakeClient:
@@ -55,3 +80,6 @@ class FakeClient:
 
     def upserts(self):
         return [request for request in self.requests if request[0] == "upsert"]
+
+    def updates(self):
+        return [request for request in self.requests if request[0] == "update"]

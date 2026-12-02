@@ -4,6 +4,8 @@ Uses the secret key, which can change anything in the database (the site's
 security rules don't apply to it). It only ever lives in engine/.env.
 """
 
+from datetime import datetime, timedelta
+
 import settings
 
 # What change detection compares against.
@@ -11,6 +13,13 @@ STORED_COLUMNS = (
     "source_id,start_at,ends_at,venue,address,"
     "change_type,change_new_start,change_new_venue"
 )
+
+# What's needed to spot saved events that vanished from their source.
+UPCOMING_COLUMNS = "source_id,title,start_at,change_type,change_new_start"
+
+# A delayed event's new time can be days from its original one, which is
+# what start_at holds. Look this far either side, then check the real time.
+MARGIN = timedelta(days=7)
 
 # Rows per request, to keep each request a reasonable size.
 BATCH = 100
@@ -55,3 +64,31 @@ def save(client, rows):
     are left alone."""
     for batch in _batches(rows):
         client.table("events").upsert(batch, on_conflict="source,source_id").execute()
+
+
+def _actual_start(row):
+    """When it's really starting: the new time if delayed or early."""
+    return datetime.fromisoformat(row["change_new_start"] or row["start_at"])
+
+
+def load_upcoming(client, source, start, end):
+    """One source's saved events that really start between start and end
+    (the new time if delayed or early): the ones it should still list."""
+    rows = (
+        client.table("events")
+        .select(UPCOMING_COLUMNS)
+        .eq("source", source)
+        .gte("start_at", (start - MARGIN).isoformat())
+        .lt("start_at", (end + MARGIN).isoformat())
+        .execute()
+        .data
+    )
+    return [row for row in rows if start <= _actual_start(row) < end]
+
+
+def mark_cancelled(client, source, source_ids):
+    """Mark these saved events from one source as cancelled."""
+    cancelled = {"change_type": "cancelled", "change_new_start": None, "change_new_venue": None}
+    for ids in _batches(list(source_ids)):
+        client.table("events").update(cancelled).eq("source", source).in_("source_id", ids).execute()
+

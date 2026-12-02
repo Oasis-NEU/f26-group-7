@@ -67,6 +67,21 @@ def run_source(source, client, start, end, dry_run):
 
         if not dry_run:
             database.save(client, to_save)
+
+        # A source that lists everything in the dates searched (the college
+        # calendars) usually cancels by deleting. A saved event that's
+        # missing from its listing entirely is marked cancelled. One that's
+        # still listed but now filtered out is left alone.
+        if getattr(source, "LISTS_EVERYTHING", False) and client:
+            listed = {candidate["source_id"] for candidate in candidates}
+            gone = [
+                row
+                for row in database.load_upcoming(client, source.NAME, start, end)
+                if row["source_id"] not in listed and row["change_type"] != "cancelled"
+            ]
+            report.changes += [f'Gone from the source (marked cancelled): "{row["title"]}"' for row in gone]
+            if gone and not dry_run:
+                database.mark_cancelled(client, source.NAME, [row["source_id"] for row in gone])
     except NotSetUp as reason:
         report.not_set_up = str(reason)
     except Exception as error:  # noqa: BLE001 (one source failing mustn't stop the rest)
@@ -78,9 +93,14 @@ def _day(moment):
     return moment.astimezone(BOSTON).strftime("%a, %b %-d")
 
 
+def _day_and_time(moment):
+    return moment.astimezone(BOSTON).strftime("%a, %b %-d, %-I:%M %p")
+
+
 def format_report(reports, start, end, dry_run, note=None):
     lines = [
         "Espial engine" + (": dry run, nothing saved" if dry_run else ""),
+        f"Ran {_day_and_time(start)}",
         f"Events starting {_day(start)} to {_day(end)}",
     ]
     if note:
@@ -134,7 +154,8 @@ def main(argv=None):
     start = _now()
     end = start + timedelta(days=settings.DAYS_AHEAD)
     reports = [run_source(source, client, start, end, args.dry_run) for source in sources]
-    print(format_report(reports, start, end, args.dry_run, note))
+    # A blank line after, so reports appended to the schedule's log stay apart.
+    print(format_report(reports, start, end, args.dry_run, note) + "\n", flush=True)
     return 1 if any(report.error for report in reports) else 0
 
 

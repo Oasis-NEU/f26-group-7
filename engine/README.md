@@ -9,10 +9,10 @@ engine/.venv/bin/python engine/run.py             # save
 
 ## Sources
 
-| Source                               | What                                                                               | Needs                                                                                                                               |
-| ------------------------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `northeastern`, `massart`, `suffolk` | College event calendars (`sources/localist.py`): concerts, gallery openings, talks | Nothing: Localist's public interface has no key                                                                                     |
-| `ticketmaster`                       | Concerts, theatre and comedy (`sources/ticketmaster.py`)                           | `TICKETMASTER_API_KEY`, which needs an approved application. Until then the report says "Not set up yet" and the run still succeeds |
+| Source                                           | What                                                                               | Needs                                                                                                                               |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `northeastern`, `massart`, `suffolk`, `emmanuel` | College event calendars (`sources/localist.py`): concerts, gallery openings, talks | Nothing: Localist's public interface has no key                                                                                     |
+| `ticketmaster`                                   | Concerts, theatre and comedy (`sources/ticketmaster.py`)                           | `TICKETMASTER_API_KEY`, which needs an approved application. Until then the report says "Not set up yet" and the run still succeeds |
 
 College calendars list every day of an exhibition and every session of a daily class, so two rules keep the timetable readable:
 
@@ -44,6 +44,20 @@ Every event goes through the same steps, whichever site it came from:
 
 The niches and T stops come from `shared/niches.json` and `shared/stops.json`, the same files the website reads (`shared_data.py`). Limits such as how far ahead to look and how far from a stop to keep events are in `settings.py`.
 
+## Running on a schedule
+
+The engine can run by itself on this Mac at **7:00 and 19:00** every day, using macOS's own scheduler (launchd). If the Mac is asleep at those times, it runs when it wakes up.
+
+```bash
+engine/schedule/install.sh                          # turn it on
+launchctl kickstart gui/$(id -u)/com.espial.engine  # run it right now
+tail -n 40 engine/data/logs/engine.log              # the latest reports
+engine/schedule/uninstall.sh                        # turn it off
+```
+
+- **Reports:** each run's report is added to `engine/data/logs/engine.log`, which git ignores.
+- **Moving the repo:** run `install.sh` again, because the job remembers where the repo is.
+
 ## Changed plans
 
 The yellow alerts on the site come from four columns: `change_type`, `change_new_start`, `change_new_venue`, and the original `start_at`/`venue`.
@@ -58,7 +72,7 @@ The yellow alerts on the site come from four columns: `change_type`, `change_new
 
 - **The first time and venue stay saved.** That's how the site can show the old time crossed out next to "Delayed: now 9 PM".
 - **Off when first seen:** an event that's already cancelled or postponed the first time the engine sees it isn't saved at all.
-- **Vanished events:** an event that disappears from its source is left alone. It may simply have moved outside the dates searched.
+- **Taken-down events:** colleges usually cancel an event by deleting it. Sources that list every event in the dates searched (`LISTS_EVERYTHING`, true for the college calendars) are checked after each run. A saved, upcoming event that's missing from the listing entirely is marked `cancelled` and reported as "Gone from the source". An event that's still listed but now filtered out is left alone, and one that comes back is restored. Ticketmaster isn't checked this way yet; it marks its own cancellations.
 
 ## Setup
 

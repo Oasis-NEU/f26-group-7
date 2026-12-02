@@ -5,6 +5,7 @@ const NAMES = {
   northeastern: 'Northeastern’s calendar',
   massart: 'MassArt’s calendar',
   suffolk: 'Suffolk’s calendar',
+  emmanuel: 'Emmanuel’s calendar',
   ticketmaster: 'Ticketmaster',
   seatgeek: 'SeatGeek',
   eventbrite: 'Eventbrite',

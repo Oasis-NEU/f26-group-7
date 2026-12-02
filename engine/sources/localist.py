@@ -33,6 +33,10 @@ DOLLARS = re.compile(r"\$\s*(\d+(?:\.\d{1,2})?)")
 class Calendar:
     """One college's Localist calendar, as a source."""
 
+    # Every page of the dates searched is read, so an event missing from the
+    # listing has really been taken down (see run.py).
+    LISTS_EVERYTHING = True
+
     def __init__(self, name, address):
         self.NAME = name  # saved in events.source; also keys the site's link label
         self.address = address
@@ -75,6 +79,7 @@ CALENDARS = [
     Calendar("northeastern", "calendar.northeastern.edu"),  # Fenway
     Calendar("massart", "calendar.massart.edu"),  # Fenway
     Calendar("suffolk", "events.suffolk.edu"),  # downtown
+    Calendar("emmanuel", "events.emmanuel.edu"),  # Longwood
 ]
 
 
