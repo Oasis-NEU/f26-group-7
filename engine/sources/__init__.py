@@ -1,10 +1,13 @@
 """Where events come from.
 
-Each source is one file in this folder with:
+A source is anything with:
 
     NAME                the value saved in events.source ("ticketmaster")
     fetch(start, end)   the source's events starting between two times,
                         as a list of standard candidates
+
+Usually that's one file in this folder. One file can also make several
+sources of the same kind: localist.py makes one per college calendar.
 
 A standard candidate is a dict the rest of the engine understands,
 whatever the source. Only `title`, `texts`, `start_at`, `source` and
@@ -36,6 +39,13 @@ SOURCES below, and add tests for it in engine/tests/. Nothing else in
 the engine needs to change.
 """
 
-from . import ticketmaster
 
-SOURCES = [ticketmaster]
+class NotSetUp(Exception):
+    """A source that can't run yet, such as one still waiting for its key.
+    The run report shows it as a note, not a failure."""
+
+
+# Imported after NotSetUp, which the sources use.
+from . import localist, ticketmaster  # noqa: E402
+
+SOURCES = [*localist.CALENDARS, ticketmaster]

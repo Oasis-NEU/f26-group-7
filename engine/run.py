@@ -5,7 +5,7 @@ From the top of the repo:
 
     engine/.venv/bin/python engine/run.py --dry-run    look, don't save
     engine/.venv/bin/python engine/run.py              save
-    engine/.venv/bin/python engine/run.py --source ticketmaster
+    engine/.venv/bin/python engine/run.py --source northeastern
 """
 
 import argparse
@@ -18,7 +18,7 @@ import database
 import settings
 from changes import BOSTON, apply_changes, describe_change
 from pipeline import finish
-from sources import SOURCES
+from sources import SOURCES, NotSetUp
 
 
 @dataclass
@@ -32,6 +32,8 @@ class Report:
     changes: list = field(default_factory=list)
     skipped: Counter = field(default_factory=Counter)
     error: str | None = None
+    # Why it didn't run, when it's waiting for something (like a key).
+    not_set_up: str | None = None
 
 
 def run_source(source, client, start, end, dry_run):
@@ -65,6 +67,8 @@ def run_source(source, client, start, end, dry_run):
 
         if not dry_run:
             database.save(client, to_save)
+    except NotSetUp as reason:
+        report.not_set_up = str(reason)
     except Exception as error:  # noqa: BLE001 (one source failing mustn't stop the rest)
         report.error = str(error) or type(error).__name__
     return report
@@ -86,6 +90,9 @@ def format_report(reports, start, end, dry_run, note=None):
         lines += ["", report.name]
         if report.error:
             lines.append(f"  Failed: {report.error}")
+            continue
+        if report.not_set_up:
+            lines.append(f"  Not set up yet: {report.not_set_up}")
             continue
         kept = report.new + report.updated
         lines.append(f"  Fetched {report.fetched}")

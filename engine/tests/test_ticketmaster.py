@@ -8,7 +8,7 @@ import requests
 
 import settings
 from pipeline import finish
-from sources import ticketmaster
+from sources import NotSetUp, ticketmaster
 
 PAGE = json.loads((Path(__file__).parent / "fixtures" / "ticketmaster_page.json").read_text())
 EVENTS = {event["id"]: event for event in PAGE["_embedded"]["events"]}
@@ -181,9 +181,9 @@ def test_stops_at_ticketmasters_1000_result_limit():
     assert len(get.calls) == 10
 
 
-def test_needs_a_key(monkeypatch):
+def test_waits_for_a_key(monkeypatch):
     monkeypatch.setattr(settings, "TICKETMASTER_API_KEY", None)
-    with pytest.raises(RuntimeError, match="TICKETMASTER_API_KEY is missing"):
+    with pytest.raises(NotSetUp, match="TICKETMASTER_API_KEY isn't in engine/.env yet"):
         ticketmaster.fetch(START, END, get=FakeGet([PAGE]))
 
 

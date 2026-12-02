@@ -67,7 +67,7 @@ The database's structure lives in `supabase/migrations/`, one numbered SQL file 
 
 ## Engine
 
-`engine/` is a Python program that fetches real events (Ticketmaster first; more sources plug into `engine/sources/`), keeps the ones near our stops that fit a niche, notices changed plans for the yellow alerts, and saves them to Supabase. It has its own keys in `engine/.env`. Setup, running and adding a source are in [engine/README.md](engine/README.md).
+`engine/` is a Python program that fetches real events (college calendars from Northeastern, MassArt and Suffolk, and Ticketmaster once its key is approved; more sources plug into `engine/sources/`), keeps the ones near our stops that fit a niche, notices changed plans for the yellow alerts, and saves them to Supabase. It has its own keys in `engine/.env`. Setup, running and adding a source are in [engine/README.md](engine/README.md).
 
 ```bash
 engine/.venv/bin/python engine/run.py --dry-run

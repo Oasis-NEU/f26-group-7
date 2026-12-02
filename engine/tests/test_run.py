@@ -100,6 +100,21 @@ def test_one_source_failing_doesnt_stop_the_others():
     assert reports[1].new == 1 and ("beta", "1") in client.rows
 
 
+def test_a_source_waiting_for_its_key_is_a_note_not_a_failure(monkeypatch, capsys):
+    from sources import NotSetUp
+
+    def fetch(start, end):
+        raise NotSetUp("TICKETMASTER_API_KEY isn't in engine/.env yet")
+
+    waiting = SimpleNamespace(NAME="ticketmaster", fetch=fetch)
+    monkeypatch.setattr(run, "SOURCES", [ALPHA, waiting])
+    monkeypatch.setattr(run, "_now", lambda: NOW)
+    monkeypatch.setattr(database, "connect", lambda: FakeClient())
+    assert run.main([]) == 0
+    out = capsys.readouterr().out
+    assert "ticketmaster\n  Not set up yet: TICKETMASTER_API_KEY isn't in engine/.env yet" in out
+
+
 def test_the_report():
     client = FakeClient()
     reports = [

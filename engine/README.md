@@ -7,6 +7,23 @@ engine/.venv/bin/python engine/run.py --dry-run   # look, don't save
 engine/.venv/bin/python engine/run.py             # save
 ```
 
+## Sources
+
+| Source                               | What                                                                               | Needs                                                                                                                               |
+| ------------------------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `northeastern`, `massart`, `suffolk` | College event calendars (`sources/localist.py`): concerts, gallery openings, talks | Nothing: Localist's public interface has no key                                                                                     |
+| `ticketmaster`                       | Concerts, theatre and comedy (`sources/ticketmaster.py`)                           | `TICKETMASTER_API_KEY`, which needs an approved application. Until then the report says "Not set up yet" and the run still succeeds |
+
+College calendars list every day of an exhibition and every session of a daily class, so two rules keep the timetable readable:
+
+- **All-day listings are skipped.** These are exhibitions "on view" and building hours. Openings and gallery talks are separate timed events, so they stay.
+- **Events listed 5 or more times in the dates searched are skipped,** as "repeats most days".
+
+**Adding a college or museum whose calendar runs on Localist** (its address answers at `/api/2/events`) takes two lines:
+
+1. add a `Calendar("name", "calendar.example.edu")` line to `CALENDARS` in `sources/localist.py`;
+2. add `name: 'Example’s calendar'` to `src/lib/sources.js`, for the "View on …" link.
+
 ## How an event gets onto the site
 
 Every event goes through the same steps, whichever site it came from:
@@ -54,7 +71,7 @@ The yellow alerts on the site come from four columns: `change_type`, `change_new
 3. **Add the keys.** Copy `engine/.env.example` to `engine/.env` and fill it in. `engine/.env` is ignored by git.
    - **`SUPABASE_URL`:** the same project URL the website uses.
    - **`SUPABASE_SECRET_KEY`:** Supabase → Project Settings → API Keys → the **secret** key (`sb_secret_…`, or the older `service_role` key). It can change anything in the database, so it never goes in the website, in git, or in a message.
-   - **`TICKETMASTER_API_KEY`:** developer.ticketmaster.com → My Apps → **Consumer Key**. It's free: 5,000 requests a day, and a run usually uses 5 to 15.
+   - **`TICKETMASTER_API_KEY`** (optional): developer.ticketmaster.com → My Apps → **Consumer Key**. It's free, but Ticketmaster has to approve your application first. It allows 5,000 requests a day, and a run usually uses 5 to 15. Leave it blank until then.
 
    Check them with `engine/.venv/bin/python engine/settings.py`, which prints only Set or Missing, never the keys.
 
@@ -63,10 +80,10 @@ The yellow alerts on the site come from four columns: `change_type`, `change_new
 ```bash
 engine/.venv/bin/python engine/run.py --dry-run                      # everything except saving
 engine/.venv/bin/python engine/run.py                                # save
-engine/.venv/bin/python engine/run.py --source ticketmaster          # one source only
+engine/.venv/bin/python engine/run.py --source northeastern          # one source only
 ```
 
-- **Dry run first.** Read its report before saving. A dry run works with only the Ticketmaster key: without Supabase it can't tell new events from saved ones, so it counts them all as new.
+- **Dry run first.** Read its report before saving. A dry run works with no keys at all: without Supabase it can't tell new events from saved ones, so it counts them all as new.
 - **Failures:** if one source fails, its report says why and the others still run. The program then ends with exit code 1, which a scheduler can notice later.
 - **Seed rows are safe:** the engine only touches rows from its own sources, never the sample events (`source = 'seed'`).
 

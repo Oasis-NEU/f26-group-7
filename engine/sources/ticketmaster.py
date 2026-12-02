@@ -14,6 +14,8 @@ import requests
 
 import settings
 
+from . import NotSetUp
+
 NAME = "ticketmaster"
 
 API = "https://app.ticketmaster.com/discovery/v2/events.json"
@@ -97,7 +99,7 @@ def fetch(start, end, get=requests.get, pause=time.sleep):
     end, as standard candidates. `get` and `pause` are swapped out in tests,
     so they never use the network or wait."""
     if not settings.TICKETMASTER_API_KEY:
-        raise RuntimeError("TICKETMASTER_API_KEY is missing from engine/.env")
+        raise NotSetUp("TICKETMASTER_API_KEY isn't in engine/.env yet")
 
     candidates = []
     requests_made = 0

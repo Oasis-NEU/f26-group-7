@@ -112,7 +112,7 @@ which never goes in the website or in git.
 ## Rows from the engine
 
 The engine (`engine/run.py`) saves events with `source` set to where they
-came from (`'ticketmaster'`) and `source_id` set to that site's own id. It
+came from (`'northeastern'`, `'massart'`, `'suffolk'`, `'ticketmaster'`) and `source_id` set to that site's own id. It
 updates them on every run, matching on `(source, source_id)`, and never
 touches `going`, `status` or `submitted_by`, or rows from other sources
 such as the sample events (`'seed'`). See `engine/README.md`.
