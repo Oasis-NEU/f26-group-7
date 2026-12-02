@@ -6,6 +6,12 @@ A source is anything with:
     fetch(start, end)   the source's events starting between two times,
                         as a list of standard candidates
 
+and optionally:
+
+    LISTS_EVERYTHING    True when fetch() always returns *every* event in
+                        the dates searched, so a saved event missing from it
+                        has been taken down and is marked cancelled
+
 Usually that's one file in this folder. One file can also make several
 sources of the same kind: localist.py makes one per college calendar.
 

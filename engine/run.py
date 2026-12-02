@@ -67,6 +67,21 @@ def run_source(source, client, start, end, dry_run):
 
         if not dry_run:
             database.save(client, to_save)
+
+        # A source that lists everything in the dates searched (the college
+        # calendars) usually cancels by deleting. A saved event that's
+        # missing from its listing entirely is marked cancelled. One that's
+        # still listed but now filtered out is left alone.
+        if getattr(source, "LISTS_EVERYTHING", False) and client:
+            listed = {candidate["source_id"] for candidate in candidates}
+            gone = [
+                row
+                for row in database.load_upcoming(client, source.NAME, start, end)
+                if row["source_id"] not in listed and row["change_type"] != "cancelled"
+            ]
+            report.changes += [f'Gone from the source (marked cancelled): "{row["title"]}"' for row in gone]
+            if gone and not dry_run:
+                database.mark_cancelled(client, source.NAME, [row["source_id"] for row in gone])
     except NotSetUp as reason:
         report.not_set_up = str(reason)
     except Exception as error:  # noqa: BLE001 (one source failing mustn't stop the rest)

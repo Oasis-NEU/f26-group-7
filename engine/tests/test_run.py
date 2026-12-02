@@ -172,3 +172,80 @@ def test_main_needs_a_database_to_save(monkeypatch, capsys, two_sources):
 
     assert run.main(["--dry-run", "--source", "alpha"]) == 0
     assert "every event counts as new" in capsys.readouterr().out
+
+
+# ── Events that vanish from a source that lists everything ─────────────
+
+
+def listing_everything(name, candidates):
+    return SimpleNamespace(NAME=name, fetch=lambda start, end: candidates, LISTS_EVERYTHING=True)
+
+
+def saved(source_id, hours=24, **extra):
+    """A row saved by an earlier run of the "alpha" source."""
+    return {
+        "source": "alpha",
+        "source_id": source_id,
+        "title": f"Event {source_id}",
+        "start_at": (NOW + timedelta(hours=hours)).isoformat(),
+        "change_type": None,
+        "change_new_start": None,
+        **extra,
+    }
+
+
+ALPHA_EVERYTHING = listing_everything("alpha", ALPHA.fetch(None, None))
+
+
+def test_a_vanished_event_is_marked_cancelled():
+    client = FakeClient([saved("9")])
+    report = run.run_source(ALPHA_EVERYTHING, client, START, END, dry_run=False)
+    assert client.rows[("alpha", "9")]["change_type"] == "cancelled"
+    assert 'Gone from the source (marked cancelled): "Event 9"' in report.changes
+
+
+def test_an_event_still_listed_but_filtered_out_is_left_alone():
+    # "3" is the alumni mixer: still in the listing, dropped by a skip-word.
+    client = FakeClient([saved("3")])
+    run.run_source(ALPHA_EVERYTHING, client, START, END, dry_run=False)
+    assert client.rows[("alpha", "3")]["change_type"] is None
+
+
+def test_events_that_already_started_or_are_past_the_dates_are_left_alone():
+    client = FakeClient([saved("past", hours=-2), saved("later", hours=24 * 40)])
+    run.run_source(ALPHA_EVERYTHING, client, START, END, dry_run=False)
+    assert client.updates() == []
+
+
+def test_uses_the_new_time_of_a_delayed_event():
+    # Originally 2 hours ago, delayed to tomorrow: still upcoming.
+    client = FakeClient([saved("9", hours=-2, change_type="delayed", change_new_start=(NOW + timedelta(hours=24)).isoformat())])
+    run.run_source(ALPHA_EVERYTHING, client, START, END, dry_run=False)
+    assert client.rows[("alpha", "9")]["change_type"] == "cancelled"
+
+
+def test_only_sources_that_list_everything():
+    client = FakeClient([saved("9")])
+    run.run_source(ALPHA, client, START, END, dry_run=False)
+    assert client.rows[("alpha", "9")]["change_type"] is None
+
+
+def test_a_dry_run_reports_vanished_events_without_saving():
+    client = FakeClient([saved("9")])
+    report = run.run_source(ALPHA_EVERYTHING, client, START, END, dry_run=True)
+    assert 'Gone from the source (marked cancelled): "Event 9"' in report.changes
+    assert client.rows[("alpha", "9")]["change_type"] is None
+
+
+def test_a_vanished_event_that_comes_back_is_restored():
+    client = FakeClient()
+    run.run_source(ALPHA_EVERYTHING, client, START, END, dry_run=False)  # saves 1 and 2
+
+    without_2 = listing_everything("alpha", [c for c in ALPHA.fetch(None, None) if c["source_id"] != "2"])
+    run.run_source(without_2, client, START, END, dry_run=False)
+    assert client.rows[("alpha", "2")]["change_type"] == "cancelled"
+
+    report = run.run_source(ALPHA_EVERYTHING, client, START, END, dry_run=False)
+    assert client.rows[("alpha", "2")]["change_type"] is None
+    assert 'Back to the original plan: "Vinyl swap"' in report.changes
+
