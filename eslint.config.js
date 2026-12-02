@@ -5,7 +5,8 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // engine/.venv holds the engine's Python packages, not our code.
+  globalIgnores(['dist', 'engine/.venv']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
