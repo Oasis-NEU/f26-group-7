@@ -18,7 +18,12 @@ import {
   stopsToGeoJSON,
   walkAreaToGeoJSON,
 } from '../lib/mapData'
-import { actualEnd, actualStart, actualVenue } from '../lib/schedule'
+import {
+  actualEnd,
+  actualStart,
+  actualVenue,
+  onViewText,
+} from '../lib/schedule'
 import AlertChip from './AlertChip'
 import LineBadge from './LineBadge'
 
@@ -199,7 +204,9 @@ function SelectedCard({ event, compact, onClose }) {
         ×
       </button>
       <p className="pr-6 text-sm font-bold">
-        {timeRange(actualStart(event), actualEnd(event))}
+        {event.onView
+          ? onViewText(event)
+          : timeRange(actualStart(event), actualEnd(event))}
       </p>
       <h3
         className={`font-bold ${compact ? 'text-[15px]' : 'mt-1 text-title'}`}

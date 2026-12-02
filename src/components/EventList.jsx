@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { timeRange } from '../lib/dates'
-import { actualEnd, actualStart } from '../lib/schedule'
+import { actualEnd, actualStart, onViewText } from '../lib/schedule'
 import AlertChip from './AlertChip'
 import LineBadge from './LineBadge'
 import { Button } from './ui/Button'
@@ -39,7 +39,9 @@ export default function EventList({ events, selectedId, onSelect, onHover }) {
               {event.title}
             </Link>
             <p className="text-[15px]">
-              {timeRange(actualStart(event), actualEnd(event))}
+              {event.onView
+                ? onViewText(event)
+                : timeRange(actualStart(event), actualEnd(event))}
             </p>
             <p className="flex items-center gap-2 text-[15px]">
               <LineBadge line={event.line} />

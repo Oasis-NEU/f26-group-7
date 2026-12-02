@@ -25,7 +25,7 @@ export function pickForYou(events, homeStop, now = new Date()) {
   const stop = findStop(homeStop)
 
   return events
-    .filter((event) => !isOff(event) && !isOver(event, now))
+    .filter((event) => !event.onView && !isOff(event) && !isOver(event, now))
     .map((event) => {
       const meters =
         stop && event.location ? distanceMeters(stop, event.location) : null

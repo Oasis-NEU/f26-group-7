@@ -119,6 +119,39 @@ describe('pages anyone can see', () => {
     ).toHaveAttribute('href', '/explore?q=vinyl&when=weekend')
   })
 
+  it('shows exhibitions in their own row, not the timetable', async () => {
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const show = {
+      id: 30,
+      title: 'Student print show',
+      niche: 'Galleries',
+      onView: true,
+      start: new Date(today.getTime() - 5 * 86_400_000),
+      end: new Date(today.getTime() + 20 * 86_400_000),
+      change: null,
+      location: { lat: 42.3378, lng: -71.0872 },
+      line: 'OL',
+      stop: 'Ruggles',
+    }
+    searchEvents.mockImplementationOnce(() =>
+      Promise.resolve({ events: [show], capped: false }),
+    )
+    visit('/')
+
+    expect(
+      await screen.findByRole('heading', { name: 'On view' }),
+    ).toBeVisible()
+    expect(screen.getByText(/^On view through/)).toBeVisible()
+    // Only in the On view row: the timetable has nothing at a time.
+    expect(
+      screen.getAllByRole('link', { name: 'Student print show' }),
+    ).toHaveLength(1)
+    expect(
+      screen.getByText(/Nothing at a set time this week yet/),
+    ).toBeVisible()
+  })
+
   it('offers to clear filters when nothing matches', async () => {
     visit('/?price=free')
     expect(

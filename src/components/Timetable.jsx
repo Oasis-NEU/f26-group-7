@@ -23,7 +23,14 @@ function Placeholders() {
 // The week as a timetable. The Day column is drawn as a subway line:
 // a thick bar with a station dot for each day.
 // `filtered` is true when the page has filters on; `onClear` turns them off.
-export default function Timetable({ events, status, filtered, onClear }) {
+// `hasOnView` is true when exhibitions are showing in their own row.
+export default function Timetable({
+  events,
+  status,
+  filtered,
+  onClear,
+  hasOnView = false,
+}) {
   if (status === 'loading') return <Placeholders />
 
   if (status === 'error') {
@@ -35,6 +42,14 @@ export default function Timetable({ events, status, filtered, onClear }) {
   }
 
   if (events.length === 0) {
+    if (hasOnView) {
+      return (
+        <p className="py-4 text-lg">
+          Nothing at a set time {filtered ? 'matches' : 'this week yet'}, but
+          the exhibitions above are open.
+        </p>
+      )
+    }
     if (filtered) {
       return (
         <EmptyState

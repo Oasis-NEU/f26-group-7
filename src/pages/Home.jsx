@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import FilterBar from '../components/FilterBar'
 import ForYou from '../components/ForYou'
 import LazyEventMap from '../components/LazyEventMap'
+import OnView from '../components/OnView'
 import Timetable from '../components/Timetable'
 import TonightPanel from '../components/TonightPanel'
 import { SEARCH_LIMIT } from '../lib/events'
@@ -70,8 +71,11 @@ export default function Home() {
   }
 
   const events = search.data?.events ?? []
+  // Exhibitions get their own row; the timetable is for things at a time.
+  const onView = events.filter((event) => event.onView)
+  const timed = events.filter((event) => !event.onView)
   const now = new Date()
-  const next = nextEvent(events, now)
+  const next = nextEvent(timed, now)
   const filtered = hasFilters(filters)
   // The same filters on the full map.
   const query = writeFilters(filters).toString()
@@ -102,6 +106,7 @@ export default function Home() {
       </section>
 
       <ForYou picks={picks} homeStop={profile?.homeStop} />
+      <OnView events={onView} />
 
       <div className="grid gap-12 border-t-[6px] border-ink pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         {/* Dimmed while new results load over the old ones. */}
@@ -110,7 +115,8 @@ export default function Home() {
           aria-busy={search.isFetching}
         >
           <Timetable
-            events={events}
+            events={timed}
+            hasOnView={onView.length > 0}
             status={timetableStatus(search)}
             filtered={filtered}
             onClear={() => changeFilters(DEFAULT_FILTERS)}

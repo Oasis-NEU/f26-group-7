@@ -15,6 +15,7 @@ import {
   actualVenue,
   isOff,
   isOver,
+  onViewText,
 } from '../lib/schedule'
 import { sourceLinkText } from '../lib/sources'
 import { useEvent } from '../lib/useEvent'
@@ -144,7 +145,9 @@ export default function EventDetail() {
         <div className="min-w-0">
           <dl>
             <Fact label="When">
-              {timeRange(actualStart(event), actualEnd(event))}
+              {event.onView
+                ? onViewText(event, now)
+                : timeRange(actualStart(event), actualEnd(event))}
             </Fact>
             <Fact label="Where">
               {actualVenue(event)}
@@ -192,18 +195,24 @@ export default function EventDetail() {
                 Directions in Google Maps
                 <ArrowUpRightIcon className="size-4" />
               </ButtonLink>
-              <ButtonLink
-                variant="outline"
-                href={googleCalendarUrl(event, pageUrl)}
-              >
-                Add to Google Calendar
-              </ButtonLink>
-              <Button
-                variant="outline"
-                onClick={() => downloadIcs(event, pageUrl)}
-              >
-                Download for Apple or Outlook
-              </Button>
+              {/* An exhibition runs for weeks; a calendar entry that long
+                  would just block the whole calendar. */}
+              {!event.onView && (
+                <>
+                  <ButtonLink
+                    variant="outline"
+                    href={googleCalendarUrl(event, pageUrl)}
+                  >
+                    Add to Google Calendar
+                  </ButtonLink>
+                  <Button
+                    variant="outline"
+                    onClick={() => downloadIcs(event, pageUrl)}
+                  >
+                    Download for Apple or Outlook
+                  </Button>
+                </>
+              )}
             </>
           )}
           <ShareButton title={event.title} />
