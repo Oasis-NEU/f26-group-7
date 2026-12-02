@@ -75,6 +75,7 @@ CALENDARS = [
     Calendar("northeastern", "calendar.northeastern.edu"),  # Fenway
     Calendar("massart", "calendar.massart.edu"),  # Fenway
     Calendar("suffolk", "events.suffolk.edu"),  # downtown
+    Calendar("emmanuel", "events.emmanuel.edu"),  # Longwood
 ]
 
 

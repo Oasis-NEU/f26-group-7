@@ -169,5 +169,5 @@ def test_errors_name_the_calendar():
 
 def test_each_college_is_its_own_source():
     names = [source.NAME for source in SOURCES]
-    assert names[:3] == ["northeastern", "massart", "suffolk"]
+    assert names[:4] == ["northeastern", "massart", "suffolk", "emmanuel"]
     assert len(set(names)) == len(names)
