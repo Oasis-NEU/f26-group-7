@@ -85,6 +85,11 @@ export async function sendRequest(myId, theirId) {
     // The "one request per pair" rule: one of you already asked.
     throw new Error('There’s already a request between you two.')
   }
+  if (error?.code === '42501') {
+    // The security rules refused it: one of you has blocked the other.
+    // It doesn't say which.
+    throw new Error('You can’t send this person a request.')
+  }
   if (error) throw error
 }
 
@@ -122,23 +127,14 @@ export function cleanSearch(text) {
 
 // Finding people. Typing a name (2 letters or more) searches usernames and
 // names at every school; otherwise `school` lists the people at a school,
-// or everyone when it's empty. At most 20, by username. Leaves you out,
-// and people who haven't picked a username yet.
-export async function searchPeople({ text = '', school = '' }, myId) {
-  const words = cleanSearch(text)
-
-  let query = supabase
-    .from('profiles')
-    .select(PUBLIC_COLUMNS)
-    .not('username', 'is', null)
-    .neq('id', myId)
-  if (words.length >= 2) {
-    query = query.or(`username.ilike.*${words}*,display_name.ilike.*${words}*`)
-  } else if (school) {
-    query = query.eq('school', school)
-  }
-
-  const { data, error } = await query.order('username').limit(20)
+// or everyone when it's empty. At most 20, by username. The database
+// (search_people, migration 0015) leaves out you, people who haven't
+// picked a username yet, and anyone you've blocked or who blocked you.
+export async function searchPeople({ text = '', school = '' }) {
+  const { data, error } = await supabase.rpc('search_people', {
+    words: cleanSearch(text),
+    school,
+  })
   if (error) throw error
   return data.map(toPerson)
 }

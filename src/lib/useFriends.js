@@ -71,7 +71,7 @@ export function usePeopleSearch({ text, school }) {
   const { user } = useAuth()
   return useQuery({
     queryKey: [...FRIENDS, 'search', text, school, user?.id],
-    queryFn: () => searchPeople({ text, school }, user.id),
+    queryFn: () => searchPeople({ text, school }),
     enabled: Boolean(user),
   })
 }
