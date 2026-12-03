@@ -38,6 +38,18 @@ vi.mock('../lib/plans', async (importOriginal) => ({
   fetchPolls: vi.fn(() => Promise.resolve(new Map())),
   watchPolls: vi.fn(() => () => {}),
 }))
+// Fake notifications and posts: none, and no live connection.
+vi.mock('../lib/notifications', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchNotifications: vi.fn(() => Promise.resolve([])),
+  fetchUnreadNotifications: vi.fn(() => Promise.resolve(0)),
+  markAllNotificationsRead: vi.fn(() => Promise.resolve()),
+  watchNotifications: () => () => {},
+}))
+vi.mock('../lib/submit', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchMyPosts: vi.fn(() => Promise.resolve([])),
+}))
 vi.mock('../lib/messages', async (importOriginal) => ({
   ...(await importOriginal()),
   fetchInbox: vi.fn(),

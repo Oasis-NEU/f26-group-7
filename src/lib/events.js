@@ -31,6 +31,7 @@ export const EVENT_COLUMNS = [
   'source',
   'source_url',
   'kind',
+  'status',
 ].join(',')
 
 function toDate(value) {
@@ -82,6 +83,8 @@ export function toEvent(row) {
     // An exhibition: on view from `start` (its first day) until `end` (the
     // day after its last), rather than at a time.
     onView: row.kind === 'exhibition',
+    // 'published', or for your own posts 'pending' or 'rejected'.
+    status: row.status ?? 'published',
   }
 }
 

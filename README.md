@@ -48,10 +48,12 @@ Need an account (logged-out visitors are sent to `/login`, then back):
 - `/onboarding` - name, username, niches, home stop and school; required once before anything else
 - `/profile` - your profile and your upcoming Going, Interested and Saved events
 - `/friends` - friend requests, your friends, finding people by name or school, and people you might know
+- `/notifications` - friend requests and acceptances, invites to groups and plans, changes to events you're into, friends going to them, reminders (24 and 2 hours before events you're going to) and news about events you posted. The bell in the header counts unread ones; Settings switches kinds off.
+- `/events/new` - post an event you're hosting. It stays private until an admin approves it (see `supabase/README.md`), and your profile lists your posts and where they stand.
 - `/messages`, `/messages/:id` - one-to-one chats, groups and plans with your friends: live, with unread counts (also next to Messages in the header), events shared from their pages, and polls in groups and plans (one vote each). In a plan, everyone answers In, Maybe or Out.
 - `/settings` - edit your profile, photo, preferences and privacy; log out
 
-Placeholders, each built in a later roadmap step: `/events/new`, `/notifications`, `/admin` (account needed).
+Placeholder, built in step 14: `/admin` (account needed).
 
 **Privacy.** Your RSVPs (Going and Interested) are shown to the people your privacy setting allows: everyone logged in, your friends (the default), or only you. Saved events and friend lists are always private, and only a chat's members can read or post in it (between friends only). The database enforces this (migrations 0010 to 0013), and `supabase/check_rules.py` checks it.
 

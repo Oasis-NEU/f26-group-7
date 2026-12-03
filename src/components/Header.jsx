@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../lib/useAuth'
 import { useUnreadTotal } from '../lib/useMessages'
+import { useUnreadNotifications } from '../lib/useNotifications'
 import { BellIcon } from './Icons'
 import Logo from './Logo'
 import Avatar from './ui/Avatar'
@@ -13,6 +14,7 @@ const PUBLIC_LINKS = [
 const ACCOUNT_LINKS = [
   { to: '/messages', label: 'Messages' },
   { to: '/friends', label: 'Friends' },
+  { to: '/events/new', label: 'Post an event' },
 ]
 
 function underlineWhenActive({ isActive }) {
@@ -39,6 +41,7 @@ function UnreadBadge() {
 // doesn't flash "Log in" at someone who is logged in.
 function AccountArea() {
   const { loading, user, profile } = useAuth()
+  const unread = useUnreadNotifications().data ?? 0
 
   if (loading) return null
 
@@ -61,13 +64,25 @@ function AccountArea() {
     <div className="flex items-center gap-2">
       <NavLink
         to="/notifications"
-        aria-label="Notifications"
+        aria-label={
+          unread ? `Notifications, ${unread} unread` : 'Notifications'
+        }
         title="Notifications"
         className={({ isActive }) =>
           `grid size-9 place-items-center ${isActive ? 'bg-ink text-on-ink' : ''}`
         }
       >
-        <BellIcon className="size-5" />
+        <span className="relative">
+          <BellIcon className="size-5" />
+          {unread > 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute -top-2 -right-2.5 min-w-4 bg-alert px-1 text-center text-[11px] leading-4 font-bold text-coal"
+            >
+              {unread > 99 ? '99+' : unread}
+            </span>
+          )}
+        </span>
       </NavLink>
       <Link to="/profile" aria-label="Your profile" title="Your profile">
         <Avatar name={name} src={profile?.avatarUrl} size="sm" />
