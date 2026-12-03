@@ -58,9 +58,9 @@ export default function Notifications() {
                 ) : (
                   <span
                     aria-hidden="true"
-                    className="grid size-8 shrink-0 place-items-center border-2 border-ink text-sm"
+                    className="grid size-8 shrink-0 place-items-center border-2 border-ink"
                   >
-                    ●
+                    <BellIcon className="size-4" />
                   </span>
                 )}
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
