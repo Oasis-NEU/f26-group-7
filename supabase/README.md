@@ -27,6 +27,7 @@ numbered and run in order, like commits for the database.
 | `0008_postponed.sql` | Allows `'postponed'` as a changed plan (off for now, new date to come), which the engine sets |
 | `0009_on_view.sql` | Exhibitions: `kind` (`'event'` or `'exhibition'`) and a search that finds an exhibition on any day it's on view |
 | `0010_friends.sql` | Friend requests (`friendships`), privacy for RSVPs (`can_see_rsvps()`: everyone logged in, friends, or only me), and `friend_suggestions()` |
+| `0011_conversations.sql` | Chats: replaces the empty one-to-one `messages` with `conversations`, `conversation_members` and `messages` (1-on-1 and groups, between friends), unread counts, shared events, and live updates |
 
 Before running `0008_postponed.sql`, run the read-only check at the top
 of the file: it confirms the name of the rule it replaces.
@@ -123,11 +124,11 @@ such as the sample events (`'seed'`). See `engine/README.md`.
 ## Sample people, and checking the rules
 
 `sample_people.py` makes four made-up accounts (`sample-*@example.com`)
-with different privacy settings, friendships and RSVPs, so friends and
+with different privacy settings, friendships, RSVPs and two chats, so friends and
 privacy can be tried before there are real users. `check_rules.py` signs
 in as them, the way the website does, and checks every friends and
-privacy rule against the real database. Both need migration 0010 and the
-engine's keys:
+privacy and chat rule against the real database. Both need migrations
+0010 and 0011 and the engine's keys:
 
 ```bash
 engine/.venv/bin/python supabase/sample_people.py           # make them (again)

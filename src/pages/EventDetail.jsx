@@ -5,6 +5,7 @@ import { ArrowUpRightIcon } from '../components/Icons'
 import LineBadge from '../components/LineBadge'
 import FriendsGoing from '../components/FriendsGoing'
 import RsvpButtons from '../components/RsvpButtons'
+import ShareInChat from '../components/ShareInChat'
 import { Button, ButtonLink } from '../components/ui/Button'
 import { downloadIcs, googleCalendarUrl } from '../lib/calendar'
 import { timeRange } from '../lib/dates'
@@ -218,6 +219,7 @@ export default function EventDetail() {
               )}
             </>
           )}
+          <ShareInChat event={event} />
           <ShareButton title={event.title} />
         </aside>
       </div>

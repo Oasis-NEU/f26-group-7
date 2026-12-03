@@ -11,6 +11,8 @@ import { AuthContext } from './lib/useAuth'
 // no events, so every event page is "not on the schedule".
 vi.mock('./lib/supabase', () => ({ supabase: {} }))
 vi.mock('./lib/events', () => ({
+  EVENT_COLUMNS: 'id',
+  toEvent: (row) => row,
   SEARCH_LIMIT: 200,
   searchEvents: vi.fn(() => Promise.resolve({ events: [], capped: false })),
   fetchEvent: () => Promise.resolve(null),
@@ -36,6 +38,13 @@ vi.mock('./lib/friends', async (importOriginal) => ({
   fetchSuggestions: vi.fn(() => Promise.resolve([])),
   fetchFriendsGoing: vi.fn(() => Promise.resolve([])),
   searchPeople: vi.fn(() => Promise.resolve([])),
+}))
+// Fake chats: none, nothing unread, and no live connection.
+vi.mock('./lib/messages', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchInbox: vi.fn(() => Promise.resolve([])),
+  fetchUnreadTotal: vi.fn(() => Promise.resolve(0)),
+  watchMessages: () => () => {},
 }))
 vi.mock('./lib/myEvents', () => ({
   fetchMyUpcoming: vi.fn(() =>

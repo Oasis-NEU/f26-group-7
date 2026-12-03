@@ -1,6 +1,7 @@
-import { useLocation } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../lib/useAuth'
 import { useConnection, useFriendActions } from '../lib/useFriends'
+import { useStartDirect } from '../lib/useMessages'
 import { CheckIcon } from './Icons'
 import { Button, ButtonLink } from './ui/Button'
 import FormError from './ui/FormError'
@@ -15,6 +16,8 @@ export default function FriendButton({ person, small = false }) {
   const location = useLocation()
   const link = useConnection(person.id)
   const actions = useFriendActions()
+  const navigate = useNavigate()
+  const start = useStartDirect()
   const size = small ? SMALL : ''
 
   if (!user) {
@@ -77,6 +80,17 @@ export default function FriendButton({ person, small = false }) {
     ),
     friends: (
       <>
+        <Button
+          className={size}
+          disabled={start.isPending}
+          onClick={() =>
+            start.mutate(person.id, {
+              onSuccess: (chatId) => navigate(`/messages/${chatId}`),
+            })
+          }
+        >
+          Message
+        </Button>
         <span
           className={`inline-flex items-center gap-2 border-2 border-ink px-4 py-3 text-[15px] font-bold ${size}`}
         >
@@ -106,7 +120,7 @@ export default function FriendButton({ person, small = false }) {
           buttons[link]
         )}
       </div>
-      <FormError>{actions.error?.message}</FormError>
+      <FormError>{actions.error?.message ?? start.error?.message}</FormError>
     </div>
   )
 }

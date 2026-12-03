@@ -48,11 +48,12 @@ Need an account (logged-out visitors are sent to `/login`, then back):
 - `/onboarding` - name, username, niches, home stop and school; required once before anything else
 - `/profile` - your profile and your upcoming Going, Interested and Saved events
 - `/friends` - friend requests, your friends, finding people by name or school, and people you might know
+- `/messages`, `/messages/:id` - one-to-one and group chats with your friends: live, with unread counts (also next to Messages in the header) and events shared from their pages
 - `/settings` - edit your profile, photo, preferences and privacy; log out
 
-Placeholders, each built in a later roadmap step: `/events/new`, `/messages`, `/notifications`, `/admin` (account needed).
+Placeholders, each built in a later roadmap step: `/events/new`, `/notifications`, `/admin` (account needed).
 
-**Privacy.** Your RSVPs (Going and Interested) are shown to the people your privacy setting allows: everyone logged in, your friends (the default), or only you. Saved events and friend lists are always private. The database enforces this (migration 0010), and `supabase/check_rules.py` checks it.
+**Privacy.** Your RSVPs (Going and Interested) are shown to the people your privacy setting allows: everyone logged in, your friends (the default), or only you. Saved events and friend lists are always private, and only a chat's members can read or post in it (between friends only). The database enforces this (migrations 0010 and 0011), and `supabase/check_rules.py` checks it.
 
 Who's logged in comes from `useAuth()` in `src/lib/useAuth.js`; the route guards are in `src/components/Guards.jsx`. Data that changes (searches, an event, your RSVPs) loads through TanStack Query; the hooks are in `src/lib/useEventSearch.js`, `src/lib/useEvent.js` and `src/lib/useMyEvents.js`. The filters are read from and written to the address in `src/lib/filters.js`, and searches run in the database through `search_events()` (migration 0007).
 

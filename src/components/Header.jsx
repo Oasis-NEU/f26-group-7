@@ -1,5 +1,6 @@
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../lib/useAuth'
+import { useUnreadTotal } from '../lib/useMessages'
 import { BellIcon } from './Icons'
 import Logo from './Logo'
 import Avatar from './ui/Avatar'
@@ -16,6 +17,21 @@ const ACCOUNT_LINKS = [
 
 function underlineWhenActive({ isActive }) {
   return isActive ? 'underline decoration-2 underline-offset-8' : ''
+}
+
+// How many unread messages, next to Messages. Nothing when there are none.
+function UnreadBadge() {
+  const unread = useUnreadTotal()
+  const count = unread.data ?? 0
+  if (count === 0) return null
+  return (
+    <span
+      aria-label={`${count} unread`}
+      className="ml-1.5 inline-block bg-alert px-1.5 text-xs font-bold text-coal no-underline"
+    >
+      {count > 99 ? '99+' : count}
+    </span>
+  )
 }
 
 // Logged in: your pages, the bell and your avatar. Logged out: log in and
@@ -80,6 +96,7 @@ export default function Header() {
                 className={underlineWhenActive}
               >
                 {link.label}
+                {link.to === '/messages' && <UnreadBadge />}
               </NavLink>
             ))}
           </nav>
