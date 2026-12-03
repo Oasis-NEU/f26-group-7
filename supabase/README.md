@@ -32,7 +32,7 @@ numbered and run in order, like commits for the database.
 | `0013_plans_and_polls.sql` | Plans (a chat about one event, with In / Maybe / Out answers) and polls in groups and plans (one vote each, live, closable by their maker) |
 | `0014_notifications.sql` | Notifications made by triggers (friend requests, invites, event changes, friends going, reviews), reminders every 15 minutes with pg_cron, notification settings, and posting events for approval (`review_event()`, admins only) |
 | `0015_admin_and_trending.sql` | Blocking (ends the friendship, stops requests and one-to-one messages, hides RSVPs, search and suggestions), reports (admins see them, `handle_report()`), engine runs for `/admin`, admins reading every event, `trending_events()` (counts only) and `search_people()` |
-| `0016_hardening.sql` | Rate limits (20 messages a minute, 30 friend requests, 20 reports and 5 posted events a day; refused with "Slow down: ..."), indexes for lookups by event and every link between tables, and `delete_my_account()` |
+| `0016_hardening.sql` | Rate limits (20 messages a minute, 30 friend requests, 20 reports and 5 posted events a day; refused with "Slow down: ..."), indexes for lookups by event and every link between tables, `delete_my_account()`, and fixes from Supabase's advisors (faster security rules, one reading rule per table, a duplicate index dropped) |
 
 Before running `0008_postponed.sql`, run the read-only check at the top
 of the file: it confirms the name of the rule it replaces.
@@ -143,6 +143,17 @@ engine/.venv/bin/python supabase/check_rules.py             # PASS or FAIL per r
 node supabase/check_live.js                                 # live updates only reach chat members
 engine/.venv/bin/python supabase/sample_people.py --remove  # delete them
 ```
+
+## Supabase's advisors
+
+The dashboard's **Advisors** (Security and Performance) check the database
+for common problems. Run them after a migration. Some warnings are expected:
+
+- "Signed-in users can execute SECURITY DEFINER function": the functions
+  the site calls (`create_group`, `delete_my_account`...) and the helpers
+  the security rules use (`can_post`, `is_admin`...). Each checks who's
+  asking; `check_rules.py` proves they refuse what they should.
+- "Public can execute" `trending_events`: on purpose; it only returns counts.
 
 ## Admins
 
