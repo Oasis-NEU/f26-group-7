@@ -30,6 +30,7 @@ numbered and run in order, like commits for the database.
 | `0011_conversations.sql` | Chats: replaces the empty one-to-one `messages` with `conversations`, `conversation_members` and `messages` (1-on-1 and groups, between friends), unread counts, shared events, and live updates |
 | `0012_friends_only_messages.sql` | One-to-one chats only accept messages while the two people are still friends (`can_post()`), so unfriending stops someone's messages |
 | `0013_plans_and_polls.sql` | Plans (a chat about one event, with In / Maybe / Out answers) and polls in groups and plans (one vote each, live, closable by their maker) |
+| `0014_notifications.sql` | Notifications made by triggers (friend requests, invites, event changes, friends going, reviews), reminders every 15 minutes with pg_cron, notification settings, and posting events for approval (`review_event()`, admins only) |
 
 Before running `0008_postponed.sql`, run the read-only check at the top
 of the file: it confirms the name of the rule it replaces.
@@ -138,5 +139,15 @@ engine/.venv/bin/python supabase/sample_people.py           # make them (again)
 engine/.venv/bin/python supabase/check_rules.py             # PASS or FAIL per rule
 node supabase/check_live.js                                 # live updates only reach chat members
 engine/.venv/bin/python supabase/sample_people.py --remove  # delete them
+```
+
+## Admins
+
+Admins can approve or turn down the events people post (and, from step
+14, use `/admin`). Only the dashboard can make someone an admin: in the
+SQL Editor, with their username,
+
+```sql
+update public.profiles set role = 'admin' where username = 'your_username';
 ```
 
