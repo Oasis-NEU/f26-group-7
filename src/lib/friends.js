@@ -120,11 +120,12 @@ export function cleanSearch(text) {
     .slice(0, 40)
 }
 
-// People whose username or name contains the words, or who are at a
-// school. Leaves you out, and people who haven't picked a username yet.
+// Finding people. Typing a name (2 letters or more) searches usernames and
+// names at every school; otherwise `school` lists the people at a school,
+// or everyone when it's empty. At most 20, by username. Leaves you out,
+// and people who haven't picked a username yet.
 export async function searchPeople({ text = '', school = '' }, myId) {
   const words = cleanSearch(text)
-  if (words.length < 2 && !school) return []
 
   let query = supabase
     .from('profiles')
@@ -133,8 +134,9 @@ export async function searchPeople({ text = '', school = '' }, myId) {
     .neq('id', myId)
   if (words.length >= 2) {
     query = query.or(`username.ilike.*${words}*,display_name.ilike.*${words}*`)
+  } else if (school) {
+    query = query.eq('school', school)
   }
-  if (school) query = query.eq('school', school)
 
   const { data, error } = await query.order('username').limit(20)
   if (error) throw error

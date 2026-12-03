@@ -50,28 +50,36 @@ function FindPeople() {
   const [school, setSchool] = useState(startSchool)
   const search = usePeopleSearch({ text, school })
 
-  const searching = text.trim().length >= 2 || Boolean(school)
-  let results = null
-  if (searching) {
-    if (search.isPending) results = <p className="py-4">Searching…</p>
-    else if (search.isError) {
-      results = <p className="py-4">That search didn’t work. Try again.</p>
-    } else if (search.data.length === 0) {
-      results = <p className="py-4">No one matches yet.</p>
-    } else results = <People people={search.data} />
-  }
+  const byName = text.trim().length >= 2
+
+  let results
+  if (search.isPending) results = <p className="py-4">Searching…</p>
+  else if (search.isError) {
+    results = <p className="py-4">That search didn’t work. Try again.</p>
+  } else if (search.data.length === 0) {
+    results = (
+      <p className="py-4">
+        {byName ? 'No one by that name yet.' : 'No one here yet.'}
+      </p>
+    )
+  } else results = <People people={search.data} />
 
   return (
     <Section title="Find people">
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           label="Name or username"
+          hint="Searches every school."
           placeholder="ana, sample_ben…"
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
         <Select
-          label="School"
+          label="Or browse a school"
+          hint={
+            byName ? 'Clear the name to browse.' : 'Any school lists everyone.'
+          }
+          disabled={byName}
           options={SCHOOL_CHOICES}
           value={school}
           onChange={(event) => setSchool(event.target.value)}
