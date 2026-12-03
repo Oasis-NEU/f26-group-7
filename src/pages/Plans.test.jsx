@@ -294,3 +294,31 @@ describe('FriendsActivity', () => {
     expect(screen.queryByRole('heading', { name: 'Friends’ plans' })).toBeNull()
   })
 })
+
+describe('a plan chat', () => {
+  it('says "Leave plan", not "Leave group"', async () => {
+    const { default: ChatView } =
+      await import('../components/messages/ChatView')
+    const messages = await import('../lib/messages')
+    vi.spyOn(messages, 'fetchChat').mockResolvedValue({
+      id: 4,
+      kind: 'plan',
+      title: 'Plan: NU Orchestra',
+      note: null,
+      event: concert,
+      members: [me, ben],
+      answers: { me: 'in', ben: null },
+    })
+    vi.spyOn(messages, 'fetchMessages').mockResolvedValue([])
+    vi.spyOn(messages, 'watchMessages').mockReturnValue(() => {})
+    vi.spyOn(messages, 'markRead').mockResolvedValue()
+    const plans = await import('../lib/plans')
+    vi.spyOn(plans, 'fetchPolls').mockResolvedValue(new Map())
+    vi.spyOn(plans, 'watchPolls').mockReturnValue(() => {})
+    show(<ChatView chatId={4} />)
+    expect(
+      await screen.findByRole('button', { name: 'Leave plan' }),
+    ).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Leave group' })).toBeNull()
+  })
+})

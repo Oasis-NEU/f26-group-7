@@ -142,6 +142,7 @@ function AddPeople({ chat, onDone }) {
 }
 
 function GroupActions({ chat }) {
+  const what = chat.kind === 'plan' ? 'plan' : 'group'
   const navigate = useNavigate()
   const leave = useLeaveGroup(chat.id)
   const [open, setOpen] = useState(null) // 'add', 'leave' or null
@@ -161,12 +162,16 @@ function GroupActions({ chat }) {
         className="px-3 py-1.5 text-sm"
         onClick={() => setOpen('leave')}
       >
-        Leave group
+        Leave {what}
       </Button>
       <Modal open={open === 'add'} onClose={close} title="Add people">
         {open === 'add' && <AddPeople chat={chat} onDone={close} />}
       </Modal>
-      <Modal open={open === 'leave'} onClose={close} title="Leave this group?">
+      <Modal
+        open={open === 'leave'}
+        onClose={close}
+        title={`Leave this ${what}?`}
+      >
         <p>
           You’ll stop getting its messages. A friend in it can add you back.
         </p>
@@ -179,7 +184,7 @@ function GroupActions({ chat }) {
               })
             }
           >
-            Leave group
+            Leave {what}
           </Button>
           <Button variant="outline" onClick={close}>
             Stay
