@@ -90,14 +90,14 @@ export function useMessages(chatId) {
   })
 }
 
-// Marks a chat read up to now, whenever `latest` (the newest message's id)
-// changes while it's open.
+// Marks a chat read up to its newest message whenever that changes while
+// it's open. `latest` is the newest message (or null when there are none).
 export function useMarkRead(chatId, latest) {
   const { user } = useAuth()
   const queryClient = useQueryClient()
   useEffect(() => {
     if (!user || !chatId || latest === undefined) return
-    markRead(chatId, user.id).then(
+    markRead(chatId, user.id, latest?.createdAt ?? null).then(
       () => {
         queryClient.invalidateQueries({ queryKey: [...CHATS, 'inbox'] })
         queryClient.invalidateQueries({ queryKey: [...CHATS, 'unread'] })

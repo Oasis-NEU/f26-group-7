@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from dotenv import dotenv_values
+from postgrest.types import ReturnMethod
 from supabase import create_client
 
 REPO = Path(__file__).resolve().parent.parent
@@ -183,11 +184,12 @@ if pending:
 # A new message in each chat, so both start with something unread.
 in_group = send(ben, group, "ben", "Rule check: unread in the group").data[0]["id"]
 before = ana.rpc("unread_total").execute().data
-sent = send(ben, direct, "ben", "Rule check: unread").data[0]["id"]
+sent_row = send(ben, direct, "ben", "Rule check: unread").data[0]
+sent = sent_row["id"]
 check("A new message from Ben adds one to Ana's unread count", ana.rpc("unread_total").execute().data == before + 1)
 marked = (
     ana.table("conversation_members")
-    .update({"last_read_at": datetime.now(timezone.utc).isoformat()})
+    .update({"last_read_at": max(datetime.now(timezone.utc), datetime.fromisoformat(sent_row["created_at"])).isoformat()})
     .eq("conversation_id", direct)
     .execute()
     .data
@@ -313,8 +315,9 @@ check(
     ana.table("notifications").update({"read_at": datetime.now(timezone.utc).isoformat()}).eq("user_id", ID["ben"]).execute().data == [],
 )
 
+requests_before = len(notes(admin, "ana", kind="friend_request", actor_id=ID["dev"]))
 dev.table("friendships").insert({"requester_id": ID["dev"], "addressee_id": ID["ana"]}).execute()
-check("A friend request notifies the person asked", len(notes(admin, "ana", kind="friend_request", actor_id=ID["dev"])) == 1)
+check("A friend request notifies the person asked", len(notes(admin, "ana", kind="friend_request", actor_id=ID["dev"])) == requests_before + 1)
 check("...and nobody else", notes(admin, "ben", kind="friend_request", actor_id=ID["dev"]) == [])
 admin.table("friendships").delete().eq("requester_id", ID["dev"]).eq("addressee_id", ID["ana"]).execute()
 admin.table("notifications").delete().eq("kind", "friend_request").eq("actor_id", ID["dev"]).execute()
@@ -335,13 +338,15 @@ check("Cleo (Only me) going notifies no one, not even her friend Ben", notes(adm
 admin.table("rsvps").delete().eq("user_id", ID["cleo"]).eq("event_id", shared).execute()
 
 # Ben switches off friend_going; Dev (his friend) starts going to an event Ben is into.
-ben.table("profiles").update({"notification_prefs": {"friend_going": False}}).eq("id", ID["ben"]).execute()
+ben.table("profiles").update({"notification_prefs": {"friend_going": False}}, returning=ReturnMethod.minimal).eq("id", ID["ben"]).execute()
 mutual = next(e for e in into("ben") if e not in into("dev"))
 dev.table("rsvps").insert({"user_id": ID["dev"], "event_id": mutual, "status": "going"}).execute()
 check("A kind someone switched off isn't sent", notes(admin, "ben", kind="friend_going", actor_id=ID["dev"]) == [])
 admin.table("rsvps").delete().eq("user_id", ID["dev"]).eq("event_id", mutual).execute()
-ben.table("profiles").update({"notification_prefs": {}}).eq("id", ID["ben"]).execute()
-check("People can't change someone else's settings", ana.table("profiles").update({"notification_prefs": {"reminder": False}}).eq("id", ID["ben"]).execute().data == [])
+ben.table("profiles").update({"notification_prefs": {}}, returning=ReturnMethod.minimal).eq("id", ID["ben"]).execute()
+ana.table("profiles").update({"notification_prefs": {"reminder": False}}, returning=ReturnMethod.minimal).eq("id", ID["ben"]).execute()
+ben_prefs = admin.table("profiles").select("notification_prefs").eq("id", ID["ben"]).single().execute().data["notification_prefs"]
+check("People can't change someone else's settings", ben_prefs == {})
 
 # A temporary event Ana is going to, starting in 3 hours.
 now = datetime.now(timezone.utc)

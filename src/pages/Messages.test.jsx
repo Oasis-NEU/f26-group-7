@@ -199,7 +199,10 @@ describe('a chat', () => {
     expect(
       screen.getByText('This event isn’t available any more.'),
     ).toBeVisible()
-    await waitFor(() => expect(markRead).toHaveBeenCalledWith(1, 'me'))
+    // Read up to the newest message's own time.
+    await waitFor(() =>
+      expect(markRead).toHaveBeenCalledWith(1, 'me', expect.any(Date)),
+    )
   })
 
   it('sends with Enter, and keeps Shift+Enter for new lines', async () => {

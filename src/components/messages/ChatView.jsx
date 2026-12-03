@@ -220,8 +220,10 @@ export default function ChatView({ chatId }) {
   const messages = useMessages(chatId)
   const polls = useChatPolls(chatId)
   const end = useRef(null)
-  const latest = messages.data?.at(-1)?.id
-  useMarkRead(chat.data ? chatId : null, latest)
+  // The newest message: undefined while loading, null when there are none.
+  const newest = messages.data ? (messages.data.at(-1) ?? null) : undefined
+  const latest = newest?.id
+  useMarkRead(chat.data ? chatId : null, newest)
 
   // Keep the newest message in view.
   useEffect(() => {

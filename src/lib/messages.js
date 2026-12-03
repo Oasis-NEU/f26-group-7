@@ -188,11 +188,20 @@ export async function leaveGroup(chatId, myId) {
   if (error) throw error
 }
 
-// You've read everything in a chat up to now.
-export async function markRead(chatId, myId) {
+// The moment to mark a chat read up to: now, or the newest message's own
+// time if that's later. Messages are timed by the database's clock, which
+// can be a little ahead of this computer's, and a message mustn't stay
+// unread because of that.
+export function readUpTo(newest, now = new Date()) {
+  return newest && newest > now ? newest : now
+}
+
+// You've read everything in a chat, up to and including `newest` (the
+// newest message's time, if there are any).
+export async function markRead(chatId, myId, newest = null) {
   const { error } = await supabase
     .from('conversation_members')
-    .update({ last_read_at: new Date().toISOString() })
+    .update({ last_read_at: readUpTo(newest).toISOString() })
     .eq('conversation_id', chatId)
     .eq('user_id', myId)
   if (error) throw error
