@@ -450,10 +450,10 @@ end;
 $$;
 
 -- ── Trending ────────────────────────────────────────────────────────────
--- Published events starting in the next `days` days, with how much
--- interest they've had: the public going count, plus Going/Interested
--- RSVPs, saves and shares into chats in the last week. Counts only, never
--- who, so it can't reveal anyone's plans.
+-- Published events starting in the next `days` days (at most 30) that
+-- people are into, most first (at most 30 events): the public going
+-- count, plus Going/Interested RSVPs, saves and shares into chats in the
+-- last week. Counts only, never who, so it can't reveal anyone's plans.
 create function public.trending_events(days integer default 7)
 returns table (
   event_id bigint,
@@ -467,21 +467,33 @@ stable
 security definer
 set search_path = ''
 as $$
-  select e.id,
-         e.going,
-         (select count(*)::integer from public.rsvps as r
-          where r.event_id = e.id and r.created_at > now() - interval '7 days'),
-         (select count(*)::integer from public.saves as s
-          where s.event_id = e.id and s.created_at > now() - interval '7 days'),
-         (select count(*)::integer from public.messages as m
-          where m.event_id = e.id and m.created_at > now() - interval '7 days')
-  from public.events as e
-  where e.status = 'published'
-    and e.kind = 'event'
-    and coalesce(e.change_type, '') not in ('cancelled', 'postponed')
-    and coalesce(e.change_new_start, e.start_at) > now()
-    and coalesce(e.change_new_start, e.start_at)
-        < now() + make_interval(days => least(greatest(days, 1), 30))
+  select counted.*
+  from (
+    select e.id as event_id,
+           e.going,
+           (select count(*)::integer from public.rsvps as r
+            where r.event_id = e.id and r.created_at > now() - interval '7 days')
+             as recent_rsvps,
+           (select count(*)::integer from public.saves as s
+            where s.event_id = e.id and s.created_at > now() - interval '7 days')
+             as recent_saves,
+           (select count(*)::integer from public.messages as m
+            where m.event_id = e.id and m.created_at > now() - interval '7 days')
+             as recent_shares
+    from public.events as e
+    where e.status = 'published'
+      and e.kind = 'event'
+      and coalesce(e.change_type, '') not in ('cancelled', 'postponed')
+      and coalesce(e.change_new_start, e.start_at) > now()
+      and coalesce(e.change_new_start, e.start_at)
+          < now() + make_interval(days => least(greatest(days, 1), 30))
+  ) as counted
+  where counted.going + counted.recent_rsvps + counted.recent_saves
+        + counted.recent_shares > 0
+  order by counted.going + 2 * counted.recent_rsvps + counted.recent_saves
+           + 2 * counted.recent_shares desc,
+           counted.event_id
+  limit 30
 $$;
 
 -- ── Who can call what ───────────────────────────────────────────────────
