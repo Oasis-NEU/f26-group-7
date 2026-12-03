@@ -108,6 +108,16 @@ What Espial uses, what each source's terms ask, and how we meet them. Read these
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) (the data under the map)                                                                             | Through OpenFreeMap                                                                                     | Credit "© OpenStreetMap contributors" and link to its license.                                                                                                                                                                             | The map's credit links to it.                                                                                                                                                                              |
 | [MBTA V3 API](https://www.mbta.com/developers/v3-api)                                                                                                         | T line shapes, saved in `src/data/t-lines.json` by `npm run fetch-lines`; the site never calls the MBTA | Governed by the MassDOT Developers License Agreement; its exact credit wording hasn't been checked yet.                                                                                                                                    | The map credits the MBTA and links to its developer page, and `/privacy` says Espial isn't affiliated. **To do:** read the agreement and match its credit wording.                                         |
 
+### Sources we looked at and aren't using (yet)
+
+- **SeatGeek API:** its [API terms](https://seatgeek.com/api-terms) (March 17, 2025) forbid "systematically download and/or store SeatGeek Materials", which is how the engine works. They also require a SeatGeek logo linking to seatgeek.com wherever their events appear, a terms of service every user accepts naming SeatGeek as a third-party beneficiary, audits, 24-hour security-incident reports, and indemnity. Not used unless SeatGeek agrees in writing (tech-architecture@seatgeek.com).
+- **The Boston Calendar / Joyraft** (the same company): no feed or API is offered, and [Joyraft's terms](https://joyraft.com/terms) forbid scraping and "unauthorized use of any server API". Only with their written permission.
+- **Eventbrite API:** public event search was shut down in 2019–2020; what's left only lists an organization's own events.
+- **Meetup API:** needs a paid Meetup Pro subscription (since February 2025), and Meetup can still refuse access.
+- **Google Places API:** venues, hours and ratings, not events; needs a billing account, and limits how long results can be kept.
+- **Scraping anything:** never. Official APIs and published feeds only.
+- **MIT, Boston College, Harvard:** their Localist calendars work, but they're far from our T stops, so the engine would drop nearly everything.
+
 ## Supabase
 
 The database's structure lives in `supabase/migrations/`, one numbered SQL file per change, and `supabase/seed.sql` adds sample events. Read [supabase/README.md](supabase/README.md) before changing the database. Public event reads are handled in `src/lib/events.js`; the browser does not perform privileged writes.
