@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { NOTIFICATION_KINDS, isOn } from '../lib/notifications'
 import Checkbox from '../components/ui/Checkbox'
 import NarrowPage from '../components/NarrowPage'
@@ -19,6 +20,7 @@ import {
 import { SCHOOL_OPTIONS } from '../lib/schools'
 import { STOP_OPTIONS, findStop } from '../lib/stops'
 import { useAuth } from '../lib/useAuth'
+import { useBlockActions, useMyBlocks } from '../lib/useBlocks'
 import {
   bioProblem,
   cleanUsername,
@@ -38,6 +40,61 @@ function Section({ title, children }) {
       <h2 className="text-title font-extrabold">{title}</h2>
       {children}
     </section>
+  )
+}
+
+// The people you've blocked, each with Unblock. It saves right away.
+function BlockedSection() {
+  const blocks = useMyBlocks()
+  const actions = useBlockActions()
+
+  let body
+  if (blocks.isPending) body = <p>Loading…</p>
+  else if (blocks.isError) body = <p>This didn’t load. Try refreshing.</p>
+  else if (blocks.data.length === 0) {
+    body = <p>You haven’t blocked anyone.</p>
+  } else {
+    body = (
+      <ul className="grid gap-3" aria-label="People you blocked">
+        {blocks.data.map((person) => (
+          <li key={person.id} className="flex items-center gap-3">
+            <Avatar
+              name={person.displayName || person.username}
+              src={person.avatarUrl}
+              size="sm"
+            />
+            <Link
+              to={`/u/${person.username}`}
+              className="min-w-0 flex-1 font-bold [overflow-wrap:anywhere]"
+            >
+              {person.displayName || person.username}
+              <span className="block text-sm font-normal">
+                @{person.username}
+              </span>
+            </Link>
+            <Button
+              variant="outline"
+              className="px-3 py-1.5 text-sm"
+              disabled={actions.busy}
+              onClick={() => actions.unblock(person.id)}
+            >
+              Unblock
+            </Button>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  return (
+    <Section title="Blocked people">
+      <p className="text-[15px]">
+        They can’t message you one-to-one, send you requests, or see what you’re
+        going to. Unblocking doesn’t make you friends again.
+      </p>
+      {body}
+      <FormError>{actions.error && 'That didn’t work. Try again.'}</FormError>
+    </Section>
   )
 }
 
@@ -300,6 +357,8 @@ export default function Settings() {
           </div>
         </div>
       </form>
+
+      <BlockedSection />
 
       <Section title="Account">
         <p>

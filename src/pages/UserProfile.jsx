@@ -1,8 +1,13 @@
 import { Navigate, useParams } from 'react-router'
 import EventList from '../components/EventList'
+import BlockButton from '../components/BlockButton'
 import FriendButton from '../components/FriendButton'
+import ReportButton from '../components/ReportButton'
+import { Button } from '../components/ui/Button'
+import FormError from '../components/ui/FormError'
 import Avatar from '../components/ui/Avatar'
 import { useAuth } from '../lib/useAuth'
+import { useBlockActions, useHaveBlocked } from '../lib/useBlocks'
 import { usePerson, useTheirUpcoming } from '../lib/useFriends'
 
 function Page({ children }) {
@@ -57,11 +62,31 @@ function TheirEvents({ person, name }) {
   )
 }
 
+// Shown instead of the friend button and their plans when you've blocked
+// them.
+function Blocked({ person }) {
+  const actions = useBlockActions()
+  return (
+    <div className="grid justify-items-start gap-3">
+      <p className="text-lg font-bold">You blocked @{person.username}.</p>
+      <Button
+        variant="outline"
+        disabled={actions.busy}
+        onClick={() => actions.unblock(person.id)}
+      >
+        Unblock
+      </Button>
+      <FormError>{actions.error && 'That didn’t work. Try again.'}</FormError>
+    </div>
+  )
+}
+
 // Someone's public profile: /u/:username.
 export default function UserProfile() {
   const { username } = useParams()
   const { user } = useAuth()
   const query = usePerson(username)
+  const blocked = useHaveBlocked(query.data?.id)
 
   if (query.isPending) {
     return (
@@ -128,13 +153,30 @@ export default function UserProfile() {
       )}
 
       <div className="mt-8">
-        <FriendButton person={person} />
+        {blocked ? (
+          <Blocked person={person} />
+        ) : (
+          <FriendButton person={person} />
+        )}
       </div>
 
-      <section className="mt-12 border-t-2 border-ink pt-6">
-        <h2 className="mb-5 text-title font-extrabold">Upcoming</h2>
-        <TheirEvents person={person} name={name} />
-      </section>
+      {!blocked && (
+        <section className="mt-12 border-t-2 border-ink pt-6">
+          <h2 className="mb-5 text-title font-extrabold">Upcoming</h2>
+          <TheirEvents person={person} name={name} />
+        </section>
+      )}
+
+      {user && (
+        <div className="mt-12 flex gap-4">
+          {!blocked && <BlockButton person={person} />}
+          <ReportButton
+            kind="person"
+            targetId={person.id}
+            what={`@${person.username}`}
+          />
+        </div>
+      )}
     </Page>
   )
 }

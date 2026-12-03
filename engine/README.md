@@ -57,6 +57,7 @@ engine/schedule/uninstall.sh                        # turn it off
 ```
 
 - **Reports:** each run's report is added to `engine/data/logs/engine.log`, which git ignores.
+  Each source's report is also saved in the database (`engine_runs`, migration 0015) for the site's `/admin` page, dry runs included and marked as such. If that fails, the run still counts and the report ends with a note.
 - **Moving the repo:** run `install.sh` again, because the job remembers where the repo is.
 
 ## Changed plans

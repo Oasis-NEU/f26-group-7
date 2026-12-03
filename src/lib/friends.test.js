@@ -12,7 +12,7 @@ import { supabase } from './supabase'
 
 // A pretend Supabase: each test says what a request returns, and the
 // calls are recorded.
-vi.mock('./supabase', () => ({ supabase: { from: vi.fn() } }))
+vi.mock('./supabase', () => ({ supabase: { from: vi.fn(), rpc: vi.fn() } }))
 
 function respondWith(result) {
   const calls = []
@@ -178,31 +178,44 @@ describe('removeFriendship', () => {
 })
 
 describe('searchPeople', () => {
-  const methods = (calls) => calls.map(([name]) => name)
-
-  it('searches names at every school, ignoring the school picked', async () => {
-    const calls = respondWith({ data: [], error: null })
-    await searchPeople({ text: 'ben', school: 'Northeastern' }, ME)
-    expect(calls).toContainEqual([
-      'or',
-      'username.ilike.*ben*,display_name.ilike.*ben*',
-    ])
-    expect(calls).not.toContainEqual(['eq', 'school', 'Northeastern'])
+  // The rules (names at every school, else a school, else everyone; never
+  // you or anyone blocked) are in the database's search_people, checked by
+  // supabase/check_rules.py. Here: what the site sends it.
+  it('sends the cleaned words and the school', async () => {
+    supabase.rpc.mockResolvedValue({ data: [], error: null })
+    await searchPeople({ text: ' ben%*, ', school: 'Northeastern' })
+    expect(supabase.rpc).toHaveBeenCalledWith('search_people', {
+      words: 'ben',
+      school: 'Northeastern',
+    })
   })
 
-  it('lists a school when nothing is typed', async () => {
-    const calls = respondWith({ data: [], error: null })
-    await searchPeople({ text: '', school: 'MassArt' }, ME)
-    expect(calls).toContainEqual(['eq', 'school', 'MassArt'])
-    expect(methods(calls)).not.toContain('or')
+  it('returns people in the shape pages use', async () => {
+    supabase.rpc.mockResolvedValue({
+      data: [
+        {
+          id: 'eve',
+          username: 'eve',
+          display_name: 'Eve',
+          favorite_niches: null,
+        },
+      ],
+      error: null,
+    })
+    const [eve] = await searchPeople({ text: '', school: '' })
+    expect(eve).toMatchObject({
+      id: 'eve',
+      displayName: 'Eve',
+      favoriteNiches: [],
+    })
   })
+})
 
-  it('lists everyone for any school with nothing typed, leaving you out', async () => {
-    const calls = respondWith({ data: [], error: null })
-    await searchPeople({ text: ' b ', school: '' }, ME)
-    expect(methods(calls)).not.toContain('or')
-    expect(methods(calls)).not.toContain('eq')
-    expect(calls).toContainEqual(['neq', 'id', ME])
-    expect(calls).toContainEqual(['limit', 20])
+describe('sendRequest when refused', () => {
+  it('says so without saying who blocked whom', async () => {
+    respondWith({ error: { code: '42501', message: 'row-level security' } })
+    await expect(sendRequest(ME, 'ana')).rejects.toThrow(
+      'You can’t send this person a request.',
+    )
   })
 })

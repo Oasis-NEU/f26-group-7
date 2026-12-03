@@ -130,10 +130,10 @@ describe('Friends', () => {
   it('starts by finding people at your school, then searches by name', async () => {
     show(<Friends />)
     await waitFor(() =>
-      expect(searchPeople).toHaveBeenCalledWith(
-        { text: '', school: 'Northeastern' },
-        'me',
-      ),
+      expect(searchPeople).toHaveBeenCalledWith({
+        text: '',
+        school: 'Northeastern',
+      }),
     )
     expect(await screen.findByText('Eve Example')).toBeVisible()
 
@@ -141,10 +141,10 @@ describe('Friends', () => {
       target: { value: 'eve' },
     })
     await waitFor(() =>
-      expect(searchPeople).toHaveBeenCalledWith(
-        { text: 'eve', school: 'Northeastern' },
-        'me',
-      ),
+      expect(searchPeople).toHaveBeenCalledWith({
+        text: 'eve',
+        school: 'Northeastern',
+      }),
     )
   })
 

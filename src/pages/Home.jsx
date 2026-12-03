@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import FilterBar from '../components/FilterBar'
-import ForYou from '../components/ForYou'
+import EventPicks from '../components/EventPicks'
 import FriendsActivity from '../components/FriendsActivity'
 import LazyEventMap from '../components/LazyEventMap'
 import OnView from '../components/OnView'
@@ -16,11 +16,15 @@ import {
   whenText,
   writeFilters,
 } from '../lib/filters'
-import { pickForYou } from '../lib/forYou'
+import { recommend } from '../lib/recommend'
 import { firstName } from '../lib/names'
 import { nextEvent } from '../lib/schedule'
 import { useAuth } from '../lib/useAuth'
-import { useEventSearch, useForYou } from '../lib/useEventSearch'
+import { pickTrending, trendText } from '../lib/trending'
+import { useEventSearch } from '../lib/useEventSearch'
+import { useMyCircle } from '../lib/useFriends'
+import { useFriendRsvps, useTrending } from '../lib/useHome'
+import { useMyUpcoming } from '../lib/useMyEvents'
 
 // "Welcome back, Jordan" when logged in. The display size is huge, so
 // only the first name.
@@ -54,13 +58,41 @@ function timetableStatus(search) {
   return 'ready'
 }
 
+// "Recommended for you": this week's events (the plain Home search) scored
+// against your niches, home stop, RSVPs, friends' RSVPs and what's
+// trending (see recommend.js). [{ event, notes }]. Nothing while filtered,
+// logged out, or until everything it uses has loaded, so the picks don't
+// shuffle as each part arrives.
+function useRecommended(search, filtered, profile, now) {
+  const week =
+    !filtered && search.data && !search.isPlaceholderData
+      ? search.data.events
+      : []
+  const circle = useMyCircle()
+  const friendRsvps = useFriendRsvps(week.map((event) => event.id))
+  const mine = useMyUpcoming()
+  const trending = useTrending()
+
+  const loading = [circle, friendRsvps, mine, trending].some(
+    (query) => query.isLoading,
+  )
+  if (!profile || week.length === 0 || loading || !mine.data) return []
+  return recommend({
+    events: week,
+    profile,
+    mine: mine.data,
+    friendRsvps: friendRsvps.data ?? [],
+    friends: circle.data?.friends ?? [],
+    trendingIds: new Set((trending.data ?? []).map((trend) => trend.event.id)),
+    now,
+  }).map(({ event, reasons }) => ({ event, notes: reasons }))
+}
+
 export default function Home() {
   const { profile } = useAuth()
   const [params, setParams] = useSearchParams()
   const filters = readFilters(params)
   const search = useEventSearch(filters)
-  // Logged out, `profile` is null, so there are no niches and it doesn't run.
-  const forYou = useForYou(profile)
   // The event whose pin was clicked on the map.
   const [selectedId, setSelectedId] = useState(null)
 
@@ -81,11 +113,13 @@ export default function Home() {
   // The same filters on the full map.
   const query = writeFilters(filters).toString()
   const exploreLink = query ? `/explore?${query}` : '/explore'
-  // Only on a plain Home page, so it doesn't compete with search results.
-  const picks =
-    !filtered && forYou.data
-      ? pickForYou(forYou.data.events, profile?.homeStop, now)
-      : []
+  const recommended = useRecommended(search, filtered, profile, now)
+  const trending = useTrending()
+  // Only on a plain Home page, so they don't compete with search results.
+  const trends =
+    !filtered && trending.data
+      ? pickTrending(trending.data, profile?.homeStop, now)
+      : { near: false, items: [] }
 
   return (
     <main className="mx-auto max-w-content px-4 pb-20 md:px-10">
@@ -106,7 +140,25 @@ export default function Home() {
         />
       </section>
 
-      <ForYou picks={picks} homeStop={profile?.homeStop} />
+      <EventPicks
+        id="recommended"
+        title="Recommended for you"
+        intro="Picked from this week’s events, with why."
+        items={recommended}
+      />
+      <EventPicks
+        id="trending"
+        title={
+          trends.near
+            ? `Trending near ${profile.homeStop}`
+            : 'Trending this week'
+        }
+        intro="What people are going to, saving and sharing."
+        items={trends.items.map((trend) => ({
+          event: trend.event,
+          notes: [trendText(trend)],
+        }))}
+      />
       {!filtered && <FriendsActivity />}
       <OnView events={onView} />
 

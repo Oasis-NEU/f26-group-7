@@ -157,6 +157,30 @@ def test_main_runs_every_source_and_reports_a_failure(monkeypatch, capsys, two_s
     assert ("alpha", "1") in client.rows
 
 
+def test_main_records_the_run_for_admin(monkeypatch, capsys, two_sources):
+    client = FakeClient()
+    monkeypatch.setattr(database, "connect", lambda: client)
+    run.main(["--dry-run"])
+    runs = client.inserted["engine_runs"]
+    assert [r["source"] for r in runs] == ["alpha", "beta"]
+    assert all(r["dry_run"] for r in runs)
+    assert runs[1]["error"] == "API down"
+
+
+def test_main_still_reports_when_recording_fails(monkeypatch, capsys, two_sources):
+    client = FakeClient()
+    monkeypatch.setattr(database, "connect", lambda: client)
+
+    def no_table(*args):
+        raise RuntimeError("engine_runs doesn't exist")
+
+    monkeypatch.setattr(database, "record_runs", no_table)
+    assert run.main(["--source", "alpha"]) == 0
+    out = capsys.readouterr().out
+    assert "alpha\n  Fetched 3" in out
+    assert "Couldn't record this run for /admin: engine_runs doesn't exist" in out
+
+
 def test_main_can_run_one_source(monkeypatch, capsys, two_sources):
     monkeypatch.setattr(database, "connect", lambda: FakeClient())
     assert run.main(["--source", "alpha"]) == 0

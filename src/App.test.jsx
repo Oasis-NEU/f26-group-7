@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { searchEvents } from './lib/events'
 import { fetchMyUpcoming } from './lib/myEvents'
+import { fetchTrending } from './lib/trending'
 import { AuthContext } from './lib/useAuth'
 
 // Fake Supabase and events, so tests never use the network. There are
@@ -64,6 +65,26 @@ vi.mock('./lib/submit', async (importOriginal) => ({
   ...(await importOriginal()),
   fetchMyPosts: vi.fn(() => Promise.resolve([])),
 }))
+// Fake trending, friends' RSVPs, blocks and admin data: none.
+vi.mock('./lib/trending', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchTrending: vi.fn(() => Promise.resolve([])),
+}))
+vi.mock('./lib/activity', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchFriendsActivity: vi.fn(() => Promise.resolve([])),
+  fetchFriendRsvps: vi.fn(() => Promise.resolve([])),
+}))
+vi.mock('./lib/blocks', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchMyBlocks: vi.fn(() => Promise.resolve([])),
+}))
+vi.mock('./lib/admin', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchPendingPosts: vi.fn(() => Promise.resolve([])),
+  fetchEngineRuns: vi.fn(() => Promise.resolve([])),
+  fetchReports: vi.fn(() => Promise.resolve([])),
+}))
 vi.mock('./lib/myEvents', () => ({
   fetchMyUpcoming: vi.fn(() =>
     Promise.resolve({ going: [], interested: [], saved: [] }),
@@ -92,6 +113,8 @@ const LOGGED_IN = {
   profile,
   refreshProfile: async () => {},
 }
+
+const ADMIN = { ...LOGGED_IN, profile: { ...profile, role: 'admin' } }
 
 const NOT_ONBOARDED = {
   ...LOGGED_IN,
@@ -259,10 +282,33 @@ describe('pages that need an account', () => {
     ['/notifications', 'Notifications'],
     ['/settings', 'Settings'],
     ['/events/new', 'Post an event'],
-    ['/admin', 'Admin'],
   ])('shows %s when logged in', (path, title) => {
     visit(path, LOGGED_IN)
     expect(pageTitle()).toBe(title)
+  })
+
+  it('shows /admin only to admins', () => {
+    visit('/admin', LOGGED_IN)
+    expect(pageTitle()).toBe('This stop isn’t on the line')
+  })
+
+  it('shows /admin, and the header link, to admins', async () => {
+    visit('/admin', ADMIN)
+    expect(pageTitle()).toBe('Admin')
+    expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute(
+      'href',
+      '/admin',
+    )
+    expect(
+      await screen.findByText('Nothing waiting. All caught up.'),
+    ).toBeVisible()
+    expect(screen.getByText(/No runs recorded yet/)).toBeVisible()
+    expect(screen.getByText('No reports.')).toBeVisible()
+  })
+
+  it('has no Admin link for everyone else', () => {
+    visit('/', LOGGED_IN)
+    expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull()
   })
 
   it('lists your upcoming events on your profile', async () => {
@@ -301,9 +347,9 @@ describe('pages that need an account', () => {
     expect(pageTitle()).toBe('Welcome back, Jordan')
   })
 
-  describe('For you', () => {
-    // Only searches by niche find this Records event near Symphony, so a
-    // plain Home search stays empty and the card can only be For you.
+  describe('Recommended and Trending', () => {
+    // A Records event at Symphony this week: Jordan likes Records and
+    // lives at Symphony.
     const start = new Date(Date.now() + 86_400_000)
     const nearby = {
       id: 9,
@@ -312,17 +358,15 @@ describe('pages that need an account', () => {
       start,
       end: new Date(start.getTime() + 7_200_000),
       change: null,
-      location: { lat: 42.341512, lng: -71.083423 },
+      location: { lat: 42.342687, lng: -71.085056 },
       line: 'GL E',
       stop: 'Symphony',
+      onView: false,
     }
 
-    function findByNiche() {
-      searchEvents.mockImplementation((filters) =>
-        Promise.resolve({
-          events: filters.niches.length ? [nearby] : [],
-          capped: false,
-        }),
+    function thisWeek() {
+      searchEvents.mockImplementation(() =>
+        Promise.resolve({ events: [nearby], capped: false }),
       )
     }
 
@@ -330,36 +374,82 @@ describe('pages that need an account', () => {
       searchEvents.mockImplementation(() =>
         Promise.resolve({ events: [], capped: false }),
       )
+      fetchTrending.mockImplementation(() => Promise.resolve([]))
     })
 
-    it('shows events in your niches, with the walk from your stop', async () => {
-      findByNiche()
+    it('recommends events with why', async () => {
+      thisWeek()
       visit('/', LOGGED_IN)
-
+      const section = await screen.findByRole('region', {
+        name: 'Recommended for you',
+      })
       expect(
-        await screen.findByRole('heading', { name: 'For you' }),
+        within(section).getByRole('link', { name: 'Crate digging night' }),
+      ).toHaveAttribute('href', '/events/9')
+      expect(within(section).getByText('You like Records')).toBeVisible()
+      expect(within(section).getByText(/min from Symphony/)).toBeVisible()
+    })
+
+    it('shows what’s trending near your stop, with counts', async () => {
+      thisWeek()
+      fetchTrending.mockResolvedValue([
+        {
+          eventId: 9,
+          event: nearby,
+          going: 12,
+          recentRsvps: 4,
+          recentSaves: 3,
+          recentShares: 0,
+        },
+      ])
+      visit('/', LOGGED_IN)
+      const section = await screen.findByRole('region', {
+        name: 'Trending near Symphony',
+      })
+      expect(
+        within(section).getByText('12 going · 3 saved this week'),
+      ).toBeVisible()
+    })
+
+    it('shows trending, but no recommendations, when logged out', async () => {
+      thisWeek()
+      fetchTrending.mockResolvedValue([
+        {
+          eventId: 9,
+          event: nearby,
+          going: 2,
+          recentRsvps: 0,
+          recentSaves: 0,
+          recentShares: 0,
+        },
+      ])
+      visit('/')
+      expect(
+        await screen.findByRole('region', { name: 'Trending this week' }),
       ).toBeVisible()
       expect(
-        screen.getByRole('link', { name: 'Crate digging night' }),
-      ).toHaveAttribute('href', '/events/9')
-      expect(screen.getByText(/-min walk from Symphony/)).toBeVisible()
-      expect(searchEvents).toHaveBeenCalledWith(
-        expect.objectContaining({ niches: ['Records'], when: 'week' }),
-      )
+        screen.queryByRole('region', { name: 'Recommended for you' }),
+      ).toBeNull()
     })
 
-    it('is hidden when logged out', async () => {
-      findByNiche()
-      visit('/')
-      await screen.findByText(/No events this week yet/)
-      expect(screen.queryByRole('heading', { name: 'For you' })).toBeNull()
-    })
-
-    it('is hidden while filters are on', async () => {
-      findByNiche()
+    it('are hidden while filters are on', async () => {
+      thisWeek()
+      fetchTrending.mockResolvedValue([
+        {
+          eventId: 9,
+          event: nearby,
+          going: 2,
+          recentRsvps: 0,
+          recentSaves: 0,
+          recentShares: 0,
+        },
+      ])
       visit('/?when=today', LOGGED_IN)
-      await screen.findByText('Nothing matches these filters')
-      expect(screen.queryByRole('heading', { name: 'For you' })).toBeNull()
+      await screen.findAllByRole('link', { name: 'Crate digging night' })
+      expect(
+        screen.queryByRole('region', { name: 'Recommended for you' }),
+      ).toBeNull()
+      expect(screen.queryByRole('region', { name: /Trending/ })).toBeNull()
     })
   })
 

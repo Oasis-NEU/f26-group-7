@@ -154,6 +154,14 @@ def main(argv=None):
     start = _now()
     end = start + timedelta(days=settings.DAYS_AHEAD)
     reports = [run_source(source, client, start, end, args.dry_run) for source in sources]
+
+    # Recorded for /admin. Failing to record doesn't undo the run, so it's
+    # only a note at the end of the report.
+    if client:
+        try:
+            database.record_runs(client, reports, start, args.dry_run)
+        except Exception as error:  # noqa: BLE001
+            note = (note + "\n" if note else "") + f"Couldn't record this run for /admin: {error}"
     # A blank line after, so reports appended to the schedule's log stay apart.
     print(format_report(reports, start, end, args.dry_run, note) + "\n", flush=True)
     return 1 if any(report.error for report in reports) else 0

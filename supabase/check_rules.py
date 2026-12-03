@@ -330,6 +330,7 @@ ana.table("rsvps").update({"status": "interested"}).eq("user_id", ID["ana"]).eq(
 ana.table("rsvps").update({"status": "going"}).eq("user_id", ID["ana"]).eq("event_id", target).execute()
 check("Switching to Going again doesn't notify twice", len(notes(admin, "ben", kind="friend_going", actor_id=ID["ana"], event_id=target)) == 1)
 admin.table("rsvps").delete().eq("user_id", ID["ana"]).eq("event_id", target).execute()
+admin.table("notifications").delete().eq("kind", "friend_going").eq("actor_id", ID["ana"]).eq("event_id", target).execute()
 
 # Cleo (Only me) going never notifies, even her friend Ben.
 shared = next(e for e in into("ben") if e not in into("cleo"))
@@ -379,12 +380,104 @@ check("Ana can see the event she posted, waiting", len(ana.table("events").selec
 check("Ben can't see it before it's approved", ben.table("events").select("id").eq("id", posted).execute().data == [])
 check("It isn't in Ana's own searches yet", posted not in [e["id"] for e in ana.rpc("search_events", {}).execute().data])
 check("Ana (not an admin) can't approve it", refused(lambda: ana.rpc("review_event", {"event": posted, "decision": "published"}).execute()))
-admin.table("profiles").update({"role": "admin"}).eq("id", ID["dev"]).execute()
+check("Dev (the sample admin) can see it, waiting", len(dev.table("events").select("id").eq("id", posted).execute().data) == 1)
 dev.rpc("review_event", {"event": posted, "decision": "published"}).execute()
-admin.table("profiles").update({"role": "user"}).eq("id", ID["dev"]).execute()
 check("Once an admin approves it, Ben can see it", len(ben.table("events").select("id").eq("id", posted).execute().data) == 1)
 check("...and Ana is told", [n["detail"] for n in notes(admin, "ana", kind="event_reviewed", event_id=posted)] == ["published"])
 admin.table("events").delete().eq("id", posted).execute()
+
+print("Admins")
+run_row = admin.table("engine_runs").insert({"source": "check", "started_at": now.isoformat(), "dry_run": True}).execute().data[0]["id"]
+check("Ana (not an admin) can't read engine runs", nothing(lambda: ana.table("engine_runs").select("id").eq("id", run_row).execute()))
+check("Dev (an admin) can", len(dev.table("engine_runs").select("id").eq("id", run_row).execute().data) == 1)
+check("Not even an admin can write them (only the engine)", refused(lambda: dev.table("engine_runs").insert({"source": "x", "started_at": now.isoformat()}).execute()))
+admin.table("engine_runs").delete().eq("id", run_row).execute()
+check("Only Dev is an admin", ana.rpc("is_admin").execute().data is False and dev.rpc("is_admin").execute().data is True)
+
+print("Reports")
+temp = admin.table("events").insert({
+    "title": "Rule check report", "niche": "Games", "stop": "Symphony", "line": "GL E", "walk_minutes": 1,
+    "start_at": (now + timedelta(days=2)).isoformat(), "source": "check", "source_id": f"r{now.timestamp()}",
+}).execute().data[0]["id"]
+report_of = {"kind": "event", "event_id": temp, "reason": "misleading"}
+check("Nobody can report as someone else", refused(lambda: ana.table("reports").insert({**report_of, "reporter_id": ID["ben"]}).execute()))
+check(
+    "Nobody can file a report as already handled",
+    refused(lambda: ana.table("reports").insert({**report_of, "reporter_id": ID["ana"], "status": "dismissed"}).execute()),
+)
+ana.table("reports").insert({**report_of, "reporter_id": ID["ana"]}, returning=ReturnMethod.minimal).execute()
+mine = ana.table("reports").select("id,status").eq("event_id", temp).execute().data
+check("Ana can read her own report", len(mine) == 1 and mine[0]["status"] == "open")
+report = mine[0]["id"]
+check("Ben can't read Ana's report", nothing(lambda: ben.table("reports").select("id").eq("id", report).execute()))
+check("Dev (an admin) can", len(dev.table("reports").select("id").eq("id", report).execute().data) == 1)
+check("Ana can't change her report's status", nothing(lambda: ana.table("reports").update({"status": "dismissed"}).eq("id", report).execute()))
+check("Ana (not an admin) can't handle reports", refused(lambda: ana.rpc("handle_report", {"report": report, "action": "dismiss"}).execute()))
+group_message = admin.table("messages").select("id,body").eq("conversation_id", CHATS["group"]).limit(1).execute().data[0]
+message_report = {"kind": "message", "message_id": group_message["id"], "reason": "harassment"}
+check(
+    "Cleo can't report a message in a chat she isn't in",
+    refused(lambda: cleo.table("reports").insert({**message_report, "reporter_id": ID["cleo"]}).execute()),
+)
+ana.table("reports").insert({**message_report, "reporter_id": ID["ana"]}, returning=ReturnMethod.minimal).execute()
+kept = admin.table("reports").select("id,message_body").eq("message_id", group_message["id"]).eq("reporter_id", ID["ana"]).execute().data
+check("A reported message's words are kept for admins", [r["message_body"] for r in kept] == [group_message["body"]])
+dev.rpc("handle_report", {"report": kept[0]["id"], "action": "dismiss"}).execute()
+check("Dev can dismiss a report", admin.table("reports").select("status").eq("id", kept[0]["id"]).single().execute().data["status"] == "dismissed")
+dev.rpc("handle_report", {"report": report, "action": "take_down"}).execute()
+check("Taking down a reported event hides it", ben.table("events").select("id").eq("id", temp).execute().data == [])
+check("...and marks the report handled", admin.table("reports").select("status,handled_by").eq("id", report).single().execute().data == {"status": "actioned", "handled_by": ID["dev"]})
+admin.table("reports").delete().in_("id", [report, kept[0]["id"]]).execute()
+admin.table("events").delete().eq("id", temp).execute()
+
+print("Blocking")
+latest = admin.table("notifications").select("id").order("id", desc=True).limit(1).execute().data
+notes_before = latest[0]["id"] if latest else 0
+check("Nobody can block as someone else", refused(lambda: ana.table("blocks").insert({"blocker_id": ID["ben"], "blocked_id": ID["cleo"]}).execute()))
+ana.table("blocks").insert({"blocker_id": ID["ana"], "blocked_id": ID["ben"]}, returning=ReturnMethod.minimal).execute()
+check("Ana can see who she blocked", [r["blocked_id"] for r in ana.table("blocks").select("blocked_id").execute().data] == [ID["ben"]])
+check("Ben can't tell he's blocked", ben.table("blocks").select("*").execute().data == [])
+check("Blocking ends the friendship", nothing(lambda: admin.table("friendships").select("*").eq("requester_id", ID["ana"]).eq("addressee_id", ID["ben"]).execute()))
+check("Ben can't send Ana a request", refused(lambda: ben.table("friendships").insert({"requester_id": ID["ben"], "addressee_id": ID["ana"]}).execute()))
+check("...nor Ana him", refused(lambda: ana.table("friendships").insert({"requester_id": ID["ana"], "addressee_id": ID["ben"]}).execute()))
+check("Ben doesn't find Ana in search", ben.rpc("search_people", {"words": "sample_ana"}).execute().data == [])
+check("...but Cleo does", [p["username"] for p in cleo.rpc("search_people", {"words": "sample_ana"}).execute().data] == ["sample_ana"])
+check("Ana isn't suggested to Ben", ID["ana"] not in [p["id"] for p in ben.rpc("friend_suggestions").execute().data])
+# Even friends again (only the dashboard could do this), the block wins.
+admin.table("friendships").insert({"requester_id": ID["ana"], "addressee_id": ID["ben"], "status": "accepted"}).execute()
+check("Ben can't read Ana's RSVPs, though hers are Everyone", rsvps_of(ben, "ana") == [])
+check(
+    "Ben can't message Ana one-to-one",
+    refused(lambda: ben.table("messages").insert({"conversation_id": CHATS["direct"], "sender_id": ID["ben"], "body": "Rule check"}).execute()),
+)
+group_note = ben.table("messages").insert({"conversation_id": CHATS["group"], "sender_id": ID["ben"], "body": "Rule check"}).execute().data
+check("Group chats they're both in carry on", len(group_note) == 1)
+admin.table("messages").delete().eq("id", group_note[0]["id"]).execute()
+target = next(e for e in into("ben") if e not in into("ana"))
+told_before = len(notes(admin, "ben", kind="friend_going", actor_id=ID["ana"], event_id=target))
+ana.table("rsvps").insert({"user_id": ID["ana"], "event_id": target, "status": "going"}).execute()
+check(
+    "Ben isn't told when Ana's going to something he's into",
+    len(notes(admin, "ben", kind="friend_going", actor_id=ID["ana"], event_id=target)) == told_before,
+)
+admin.table("rsvps").delete().eq("user_id", ID["ana"]).eq("event_id", target).execute()
+admin.table("friendships").delete().eq("requester_id", ID["ana"]).eq("addressee_id", ID["ben"]).execute()
+check("Ben can't remove Ana's block", nothing(lambda: ben.table("blocks").delete().eq("blocker_id", ID["ana"]).execute()))
+ana.table("blocks").delete().eq("blocked_id", ID["ben"]).execute()
+check("Ana can unblock him", admin.table("blocks").select("*").eq("blocker_id", ID["ana"]).execute().data == [])
+check("Unblocking doesn't make them friends again", nothing(lambda: admin.table("friendships").select("*").eq("requester_id", ID["ana"]).eq("addressee_id", ID["ben"]).execute()))
+# Put the sample friendship back, without the notifications it made.
+admin.table("friendships").insert({"requester_id": ID["ana"], "addressee_id": ID["ben"], "status": "accepted"}).execute()
+admin.table("notifications").delete().gt("id", notes_before).in_("user_id", [ID["ana"], ID["ben"]]).execute()
+
+print("Trending and search")
+trending = visitor.rpc("trending_events", {"days": 30}).execute().data
+check("Anyone can see what's trending", isinstance(trending, list) and len(trending) > 0)
+check("...as counts only, never who", all(set(row) == {"event_id", "going", "recent_rsvps", "recent_saves", "recent_shares"} for row in trending))
+check("A logged-out visitor can't search people", nothing(lambda: visitor.rpc("search_people", {"words": "sample"}).execute()))
+found = [p["username"] for p in ana.rpc("search_people", {"words": "sample"}).execute().data]
+check("Search leaves you out", "sample_ana" not in found and "sample_ben" in found)
+check("Search shows only public details", set(ana.rpc("search_people", {"words": "sample_ben"}).execute().data[0]) == {"id", "username", "display_name", "avatar_url", "bio", "school", "favorite_niches"})
 
 failed = results.count(False)
 print(f"\n{len(results) - failed} passed, {failed} failed")

@@ -45,3 +45,20 @@ export function pickActivity(rows, now = new Date()) {
     .sort((a, b) => b.at - a.at)
     .slice(0, ACTIVITY_COUNT)
 }
+
+// Friends' Going and Interested RSVPs to these events (the ones their
+// privacy lets you see): [{ userId, status, eventId }].
+export async function fetchFriendRsvps(friendIds, eventIds) {
+  if (friendIds.length === 0 || eventIds.length === 0) return []
+  const { data, error } = await supabase
+    .from('rsvps')
+    .select('user_id,status,event_id')
+    .in('user_id', friendIds)
+    .in('event_id', eventIds)
+  if (error) throw error
+  return data.map((row) => ({
+    userId: row.user_id,
+    status: row.status,
+    eventId: row.event_id,
+  }))
+}

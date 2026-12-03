@@ -1,11 +1,19 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fetchMyBlocks, unblockPerson } from '../lib/blocks'
 import { updateMyProfile, uploadAvatar, isUsernameTaken } from '../lib/profiles'
 import { AuthContext } from '../lib/useAuth'
 import Settings from './Settings'
 
 vi.mock('../lib/supabase', () => ({ supabase: {} }))
 vi.mock('../lib/auth', () => ({ logOut: vi.fn() }))
+vi.mock('../lib/blocks', () => ({
+  fetchMyBlocks: vi.fn(),
+  blockPerson: vi.fn(),
+  unblockPerson: vi.fn(() => Promise.resolve()),
+}))
 
 // Fake the profile functions that talk to Supabase; keep the real photo
 // check.
@@ -36,10 +44,17 @@ const auth = {
 }
 
 function renderSettings() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
   render(
-    <AuthContext.Provider value={auth}>
-      <Settings />
-    </AuthContext.Provider>,
+    <QueryClientProvider client={client}>
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter>
+          <Settings />
+        </MemoryRouter>
+      </AuthContext.Provider>
+    </QueryClientProvider>,
   )
 }
 
@@ -51,6 +66,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   isUsernameTaken.mockResolvedValue(false)
   updateMyProfile.mockResolvedValue()
+  fetchMyBlocks.mockResolvedValue([])
 })
 
 describe('Settings', () => {
@@ -109,5 +125,29 @@ describe('Settings', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent(/2 MB/)
     expect(uploadAvatar).not.toHaveBeenCalled()
+  })
+})
+
+describe('Blocked people', () => {
+  it('says when you haven’t blocked anyone', async () => {
+    renderSettings()
+    expect(await screen.findByText('You haven’t blocked anyone.')).toBeVisible()
+  })
+
+  it('lists them, with Unblock', async () => {
+    fetchMyBlocks.mockResolvedValue([
+      {
+        id: 'dev',
+        username: 'sample_dev',
+        displayName: 'Dev Shah',
+        avatarUrl: null,
+      },
+    ])
+    renderSettings()
+    expect(await screen.findByText('@sample_dev')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Unblock' }))
+    await waitFor(() =>
+      expect(unblockPerson).toHaveBeenCalledWith('user-1', 'dev'),
+    )
   })
 })

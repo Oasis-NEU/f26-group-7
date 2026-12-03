@@ -8,13 +8,14 @@ friendships between them, and RSVPs to upcoming events:
     ana    Everyone        friends with ben
     ben    Friends only    friends with ana, cleo and dev
     cleo   Only me         friends with ben
-    dev    Friends only    friends with ben
+    dev    Friends only    friends with ben    an admin (for trying /admin)
 
 and three chats: Ana and Ben one-to-one; a group, "Fenway crew", with
 Ana, Ben and Dev (Dev isn't Ana's friend, but Ben added both); and a plan
 for the first upcoming event with the same three (Ana is In, Ben is Maybe,
 Dev hasn't answered) and a poll, "Where should we meet?", that Ben and Dev
-voted in. Ana has unread messages in each.
+voted in. Ana has unread messages in each. Ana has also posted an event
+that's waiting for approval, and Cleo has reported one.
 
 Run from the top of the repo, with the engine's Python and keys:
 
@@ -24,7 +25,7 @@ Run from the top of the repo, with the engine's Python and keys:
 Making them again replaces them. Removing them deletes everything of theirs
 (profiles, RSVPs, friendships and chats, including any with you). Their passwords are
 random and kept in engine/data/sample-people.json, which git ignores, so
-supabase/check_rules.py can sign in as them. Needs migration 0010.
+supabase/check_rules.py can sign in as them. Needs migrations up to 0015.
 """
 
 import json
@@ -210,8 +211,57 @@ def make_plan(client, ids, upcoming):
     return plan, poll
 
 
+def make_admin_things(client, ids, upcoming):
+    """Dev is an admin, so /admin can be tried: Ana's posted an event that's
+    waiting for approval, and Cleo has reported one."""
+    client.table("profiles").update({"role": "admin"}).eq("id", ids["dev"]).execute()
+    if len(upcoming) < 2:
+        return
+    near = (
+        client.table("events")
+        .select("stop,line,neighborhood,lat,lng,start_at")
+        .eq("id", upcoming[0]["id"])
+        .single()
+        .execute()
+        .data
+    )
+    starts = datetime.fromisoformat(near["start_at"]) + timedelta(days=2)
+    client.table("events").insert(
+        {
+            "title": "Zine swap (sample)",
+            "niche": "Books",
+            "description": "Bring zines, take zines. A sample post waiting for approval.",
+            "venue": "Back room",
+            "stop": near["stop"],
+            "line": near["line"],
+            "neighborhood": near["neighborhood"],
+            "lat": near["lat"],
+            "lng": near["lng"],
+            "walk_minutes": 4,
+            "start_at": starts.isoformat(),
+            "is_free": True,
+            "status": "pending",
+            "source": "user",
+            "submitted_by": ids["ana"],
+        }
+    ).execute()
+    client.table("reports").insert(
+        {
+            "reporter_id": ids["cleo"],
+            "kind": "event",
+            "event_id": upcoming[1]["id"],
+            "reason": "misleading",
+            "details": "The poster says it starts an hour later. (A sample report.)",
+        }
+    ).execute()
+    print("Dev is an admin; a post waiting for approval and a report")
+
+
 def remove(client):
     users = find_users(client)
+    # Events they posted (only theirs while waiting for approval).
+    if users:
+        client.table("events").delete().in_("submitted_by", list(users.values())).execute()
     # Their chats go too, including any with you (only chat members can
     # see a chat, so a chat with only one person left would be clutter).
     if users:
@@ -284,6 +334,7 @@ def make(client):
     print(f"{len(FRIENDS)} friendships, {len(rows)} RSVPs to {len(upcoming)} upcoming events")
 
     saved["chats"] = make_chats(client, saved, upcoming)
+    make_admin_things(client, {key: saved[key]["id"] for key in PEOPLE}, upcoming)
 
     SAVED.parent.mkdir(parents=True, exist_ok=True)
     SAVED.write_text(json.dumps(saved, indent=2) + "\n")

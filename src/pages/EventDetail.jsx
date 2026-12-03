@@ -5,6 +5,7 @@ import { ArrowUpRightIcon } from '../components/Icons'
 import LineBadge from '../components/LineBadge'
 import FriendsGoing from '../components/FriendsGoing'
 import MakePlan from '../components/MakePlan'
+import ReportButton from '../components/ReportButton'
 import RsvpButtons from '../components/RsvpButtons'
 import ShareInChat from '../components/ShareInChat'
 import { Button, ButtonLink } from '../components/ui/Button'
@@ -143,8 +144,8 @@ export default function EventDetail() {
       {event.status !== 'published' && (
         <p className="mt-4 inline-block border-2 border-dashed border-ink px-3 py-1.5 font-bold">
           {event.status === 'rejected'
-            ? 'Not approved. Only you can see this.'
-            : 'Waiting for approval. Only you can see this for now.'}
+            ? 'Not approved. Only you and the Espial team can see this.'
+            : 'Waiting for approval. Only you and the Espial team can see this for now.'}
         </p>
       )}
       {over && !off && (
@@ -230,6 +231,14 @@ export default function EventDetail() {
           {canGo && <MakePlan event={event} />}
           <ShareInChat event={event} />
           <ShareButton title={event.title} />
+          {event.status === 'published' && (
+            <ReportButton
+              kind="event"
+              targetId={event.id}
+              what="this event"
+              className="mt-3 justify-self-start"
+            />
+          )}
         </aside>
       </div>
     </Page>
