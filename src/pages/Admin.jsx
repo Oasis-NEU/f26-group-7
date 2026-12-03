@@ -6,6 +6,7 @@ import { engineHealth } from '../lib/admin'
 import { formatTime, shortDate, timeRange } from '../lib/dates'
 import { priceText } from '../lib/prices'
 import { reasonLabel } from '../lib/reports'
+import { isOver } from '../lib/schedule'
 import {
   useEngineRuns,
   useHandleReport,
@@ -60,7 +61,10 @@ function Pending() {
               {event.title}
             </Link>
             <p className="text-[15px]">
-              {shortDate(event.start)}, {timeRange(event.start, event.end)}
+              {timeRange(event.start, event.end)}
+              {isOver(event, new Date()) && (
+                <span className="ml-2 font-bold">Already over</span>
+              )}
             </p>
             <p className="flex flex-wrap items-center gap-2 text-[15px]">
               {event.venue} ·
@@ -77,13 +81,16 @@ function Pending() {
               </p>
             )}
             <p className="text-sm">
-              Posted by{' '}
               {poster ? (
-                <Link to={`/u/${poster.username}`} className="underline">
-                  {handle(poster)}
-                </Link>
+                <>
+                  Posted by{' '}
+                  <Link to={`/u/${poster.username}`} className="underline">
+                    {handle(poster)}
+                  </Link>
+                </>
               ) : (
-                handle(poster)
+                // Sample events (seed.sql) have no poster.
+                'No poster on record'
               )}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">

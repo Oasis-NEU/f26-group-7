@@ -10,6 +10,8 @@ import { findStop } from './stops'
 // anything you couldn't already see.
 
 export const RECOMMEND_COUNT = 4
+// At most this many from one niche, while there are other events to show.
+export const PER_NICHE = 2
 // The most reasons shown under each event.
 export const REASONS_SHOWN = 2
 
@@ -133,30 +135,50 @@ export function recommend({
     [...mine.going, ...mine.interested].map((event) => event.id),
   )
 
-  return (
-    events
-      .filter(
-        (event) =>
-          !event.onView &&
-          !already.has(event.id) &&
-          !isOff(event) &&
-          !isOver(event, now),
-      )
-      .map((event) => {
-        const reasons = reasonsFor(event, context)
-        const score = reasons.reduce((sum, reason) => sum + reason.weight, 0)
-        return { event, reasons, score }
-      })
-      .filter(({ score }) => score > 0)
-      // Best first; on a tie, whichever is sooner.
-      .sort(
-        (a, b) =>
-          b.score - a.score || actualStart(a.event) - actualStart(b.event),
-      )
-      .slice(0, RECOMMEND_COUNT)
-      .map(({ event, reasons }) => ({
-        event,
-        reasons: reasons.slice(0, REASONS_SHOWN).map((reason) => reason.text),
-      }))
-  )
+  const scored = events
+    .filter(
+      (event) =>
+        !event.onView &&
+        !already.has(event.id) &&
+        !isOff(event) &&
+        !isOver(event, now),
+    )
+    .map((event) => {
+      const reasons = reasonsFor(event, context)
+      const score = reasons.reduce((sum, reason) => sum + reason.weight, 0)
+      return { event, reasons, score }
+    })
+    .filter(({ score }) => score > 0)
+    // Best first; on a tie, whichever is sooner.
+    .sort(
+      (a, b) =>
+        b.score - a.score || actualStart(a.event) - actualStart(b.event),
+    )
+
+  return varied(scored).map(({ event, reasons }) => ({
+    event,
+    reasons: reasons.slice(0, REASONS_SHOWN).map((reason) => reason.text),
+  }))
+}
+
+// The best RECOMMEND_COUNT, with at most PER_NICHE from any one niche, so
+// four concerts don't crowd out everything else. If that leaves gaps, the
+// next best fill them anyway.
+function varied(scored) {
+  const picked = []
+  const perNiche = new Map()
+  for (const item of scored) {
+    if (picked.length === RECOMMEND_COUNT) break
+    const count = perNiche.get(item.event.niche) ?? 0
+    if (count < PER_NICHE) {
+      picked.push(item)
+      perNiche.set(item.event.niche, count + 1)
+    }
+  }
+  for (const item of scored) {
+    if (picked.length === RECOMMEND_COUNT) break
+    if (!picked.includes(item)) picked.push(item)
+  }
+  // Best first again (a fill-in can outrank a later pick).
+  return picked.sort((a, b) => scored.indexOf(a) - scored.indexOf(b))
 }

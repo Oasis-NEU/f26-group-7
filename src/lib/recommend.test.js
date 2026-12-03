@@ -113,7 +113,7 @@ describe('recommend', () => {
         event(2, { niche: 'Records', hours: 3 }), // niche
         event(3, { niche: 'Records', at: symphony, hours: 4 }), // niche + close
         event(4, { hours: 5 }), // two friends going
-        event(5, { hours: 1, niche: 'Records' }), // niche, sooner than 2
+        event(5, { hours: 1, niche: 'Records' }), // niche, sooner than 2 (a third Records, so 1 instead)
       ],
       profile: me,
       mine: none,
@@ -125,7 +125,36 @@ describe('recommend', () => {
       trendingIds: new Set([1]),
       now,
     })
-    expect(ids(picks)).toEqual([4, 3, 5, 2])
+    expect(ids(picks)).toEqual([4, 3, 5, 1])
+  })
+
+  it('takes at most two from one niche while there’s something else', () => {
+    const picks = recommend({
+      events: [
+        event(1, { niche: 'Records', at: symphony, hours: 1 }),
+        event(2, { niche: 'Records', at: symphony, hours: 2 }),
+        event(3, { niche: 'Records', at: symphony, hours: 3 }),
+        event(4, { hours: 4 }), // trending only
+        event(5, { hours: 5 }), // trending only
+      ],
+      profile: me,
+      mine: none,
+      trendingIds: new Set([4, 5]),
+      now,
+    })
+    expect(ids(picks)).toEqual([1, 2, 4, 5])
+  })
+
+  it('still fills all four from one niche when that’s all there is', () => {
+    const picks = recommend({
+      events: [1, 2, 3, 4, 5].map((id) =>
+        event(id, { niche: 'Records', hours: id }),
+      ),
+      profile: me,
+      mine: none,
+      now,
+    })
+    expect(ids(picks)).toEqual([1, 2, 3, 4])
   })
 
   it('shows at most two reasons, strongest first', () => {

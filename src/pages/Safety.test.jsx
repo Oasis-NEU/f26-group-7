@@ -249,6 +249,7 @@ describe('the admin page', () => {
   it('approves or turns down posted events', async () => {
     show(<Admin />, { auth: ADMIN })
     expect(await screen.findByRole('link', { name: 'Zine swap' })).toBeVisible()
+    expect(screen.queryByText('Already over')).toBeNull()
     expect(screen.getByText('@sample_ana')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
     await waitFor(() =>
@@ -256,6 +257,18 @@ describe('the admin page', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Turn down' }))
     await waitFor(() => expect(reviewPost).toHaveBeenCalledWith(42, 'rejected'))
+  })
+
+  it('marks a post that’s already over', async () => {
+    fetchPendingPosts.mockResolvedValue([
+      {
+        event: { ...zine, start: new Date(Date.now() - 86_400_000) },
+        poster: null,
+      },
+    ])
+    show(<Admin />, { auth: ADMIN })
+    expect(await screen.findByText('Already over')).toBeVisible()
+    expect(screen.getByText('No poster on record')).toBeVisible()
   })
 
   it('shows engine health, warning about a failed source', async () => {
