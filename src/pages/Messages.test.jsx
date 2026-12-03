@@ -19,6 +19,7 @@ import {
   fetchUnreadTotal,
   leaveGroup,
   markRead,
+  createGroup,
   sendMessage,
   startDirect,
   toChat,
@@ -58,6 +59,7 @@ vi.mock('../lib/messages', async (importOriginal) => ({
   fetchMessages: vi.fn(),
   sendMessage: vi.fn(),
   startDirect: vi.fn(),
+  createGroup: vi.fn(() => Promise.resolve(3)),
   leaveGroup: vi.fn(() => Promise.resolve()),
   markRead: vi.fn(() => Promise.resolve()),
   watchMessages: vi.fn(() => () => {}),
@@ -191,6 +193,31 @@ describe('the inbox', () => {
   })
 })
 
+describe('starting chats', () => {
+  it('makes a group with the friends you pick', async () => {
+    show()
+    fireEvent.click(await screen.findByRole('button', { name: 'New group' }))
+    fireEvent.change(await screen.findByLabelText('Group name'), {
+      target: { value: 'Fenway crew' },
+    })
+    fireEvent.click(screen.getByLabelText('Dev Shah'))
+    fireEvent.click(screen.getByRole('button', { name: 'Create group' }))
+    await waitFor(() =>
+      expect(createGroup).toHaveBeenCalledWith('Fenway crew', ['dev']),
+    )
+  })
+
+  it('says so when your friends don’t load (not "add some first")', async () => {
+    fetchMyCircle.mockRejectedValue(new Error('Failed to fetch'))
+    show()
+    fireEvent.click(await screen.findByRole('button', { name: 'New message' }))
+    expect(
+      await screen.findByText('Your friends didn’t load. Try again.'),
+    ).toBeVisible()
+    expect(screen.queryByText(/Add some first/)).toBeNull()
+  })
+})
+
 describe('a chat', () => {
   it('shows the messages, with shared events, and marks it read', async () => {
     show(undefined, '/messages/1')
@@ -222,6 +249,38 @@ describe('a chat', () => {
       ),
     )
     await waitFor(() => expect(box).toHaveValue(''))
+  })
+
+  it('says to slow down when sending too fast, and keeps the words', async () => {
+    sendMessage.mockRejectedValue({
+      code: 'ES429',
+      message: 'Slow down: that’s more than 20 messages in a minute.',
+    })
+    show(undefined, '/messages/1')
+    const box = await screen.findByLabelText('Message')
+    fireEvent.change(box, { target: { value: 'One more' } })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(
+      await screen.findByText(
+        'Slow down: that’s more than 20 messages in a minute.',
+      ),
+    ).toBeVisible()
+    expect(box).toHaveValue('One more')
+  })
+
+  it('hides technical errors when a message doesn’t send', async () => {
+    sendMessage.mockRejectedValue({
+      code: '42501',
+      message: 'new row violates row-level security policy',
+    })
+    show(undefined, '/messages/1')
+    const box = await screen.findByLabelText('Message')
+    fireEvent.change(box, { target: { value: 'Hello' } })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(
+      await screen.findByText('That didn’t send. Try again.'),
+    ).toBeVisible()
+    expect(screen.queryByText(/row-level security/)).toBeNull()
   })
 
   it('reloads when a new message arrives', async () => {

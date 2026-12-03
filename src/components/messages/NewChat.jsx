@@ -111,11 +111,18 @@ function NewGroup({ friends, onDone }) {
   )
 }
 
+// While your friends load, or if they don't, say so (not "add some
+// first").
+function WithFriends({ circle, children }) {
+  if (circle.isPending) return <p>Loading your friends…</p>
+  if (circle.isError) return <p>Your friends didn’t load. Try again.</p>
+  return children(circle.data.friends)
+}
+
 // "New message" and "New group" buttons, each opening a dialog.
 export default function NewChat() {
   const circle = useMyCircle()
   const [open, setOpen] = useState(null) // 'message', 'group' or null
-  const friends = circle.data?.friends ?? []
   const close = () => setOpen(null)
 
   return (
@@ -134,10 +141,18 @@ export default function NewChat() {
         New group
       </Button>
       <Modal open={open === 'message'} onClose={close} title="Message a friend">
-        {open === 'message' && <NewMessage friends={friends} onDone={close} />}
+        {open === 'message' && (
+          <WithFriends circle={circle}>
+            {(friends) => <NewMessage friends={friends} onDone={close} />}
+          </WithFriends>
+        )}
       </Modal>
       <Modal open={open === 'group'} onClose={close} title="New group">
-        {open === 'group' && <NewGroup friends={friends} onDone={close} />}
+        {open === 'group' && (
+          <WithFriends circle={circle}>
+            {(friends) => <NewGroup friends={friends} onDone={close} />}
+          </WithFriends>
+        )}
       </Modal>
     </div>
   )
