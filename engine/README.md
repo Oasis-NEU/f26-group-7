@@ -9,10 +9,10 @@ engine/.venv/bin/python engine/run.py             # save
 
 ## Sources
 
-| Source                                           | What                                                                               | Needs                                                                                                                               |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `northeastern`, `massart`, `suffolk`, `emmanuel` | College event calendars (`sources/localist.py`): concerts, gallery openings, talks | Nothing: Localist's public interface has no key                                                                                     |
-| `ticketmaster`                                   | Concerts, theatre and comedy (`sources/ticketmaster.py`)                           | `TICKETMASTER_API_KEY`, which needs an approved application. Until then the report says "Not set up yet" and the run still succeeds |
+| Source                                                 | What                                                                               | Needs                                                                                                                               |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `northeastern`, `massart`, `suffolk`, `emmanuel`, `bu` | College event calendars (`sources/localist.py`): concerts, gallery openings, talks | Nothing: Localist's public interface has no key                                                                                     |
+| `ticketmaster`                                         | Concerts, theatre and comedy (`sources/ticketmaster.py`)                           | `TICKETMASTER_API_KEY`, which needs an approved application. Until then the report says "Not set up yet" and the run still succeeds |
 
 College calendars list every day of an exhibition and every session of a daily class, so three rules keep the timetable readable:
 
