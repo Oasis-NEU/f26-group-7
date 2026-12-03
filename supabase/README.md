@@ -131,10 +131,10 @@ such as the sample events (`'seed'`). See `engine/README.md`.
 with different privacy settings, friendships, RSVPs, two chats and a plan
 with a poll, so friends and privacy can be tried before there are real
 users. Dev is an admin, so there's someone to try `/admin` as, with a
-posted event waiting for approval, a report and an engine run to see. `check_rules.py` signs
+posted event waiting for approval and a report to see. `check_rules.py` signs
 in as them, the way the website does, and checks every friends and
 privacy and chat rule against the real database. Both need migrations
-0010 and 0011 and the engine's keys:
+0010 to 0015 and the engine's keys:
 
 ```bash
 engine/.venv/bin/python supabase/sample_people.py           # make them (again)
