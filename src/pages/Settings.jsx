@@ -261,7 +261,7 @@ export default function Settings() {
         <Section title="Privacy">
           <Select
             label="Who can see which events you’re going to"
-            hint="This starts to matter once you add friends."
+            hint="Everyone means anyone logged in to Espial. Events you save are always just yours."
             options={PRIVACY_OPTIONS}
             value={privacy}
             onChange={(event) => edit(setPrivacy)(event.target.value)}

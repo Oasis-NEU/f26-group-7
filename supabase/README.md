@@ -119,3 +119,19 @@ came from (`'northeastern'`, `'massart'`, `'suffolk'`, `'ticketmaster'`) and `so
 updates them on every run, matching on `(source, source_id)`, and never
 touches `going`, `status` or `submitted_by`, or rows from other sources
 such as the sample events (`'seed'`). See `engine/README.md`.
+
+## Sample people, and checking the rules
+
+`sample_people.py` makes four made-up accounts (`sample-*@example.com`)
+with different privacy settings, friendships and RSVPs, so friends and
+privacy can be tried before there are real users. `check_rules.py` signs
+in as them, the way the website does, and checks every friends and
+privacy rule against the real database. Both need migration 0010 and the
+engine's keys:
+
+```bash
+engine/.venv/bin/python supabase/sample_people.py           # make them (again)
+engine/.venv/bin/python supabase/check_rules.py             # PASS or FAIL per rule
+engine/.venv/bin/python supabase/sample_people.py --remove  # delete them
+```
+
