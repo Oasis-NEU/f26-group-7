@@ -5,11 +5,12 @@ import Checkbox from '../components/ui/Checkbox'
 import NarrowPage from '../components/NarrowPage'
 import NichePicker from '../components/NichePicker'
 import Avatar from '../components/ui/Avatar'
+import Modal from '../components/ui/Modal'
 import { Button } from '../components/ui/Button'
 import FormError from '../components/ui/FormError'
 import Select from '../components/ui/Select'
 import TextField from '../components/ui/TextField'
-import { logOut } from '../lib/auth'
+import { deleteMyAccount, logOut } from '../lib/auth'
 import {
   isUsernameTaken,
   photoProblem,
@@ -95,6 +96,70 @@ function BlockedSection() {
       {body}
       <FormError>{actions.error && 'That didn’t work. Try again.'}</FormError>
     </Section>
+  )
+}
+
+// Deleting your account, after typing your username to be sure.
+function DeleteAccount({ username }) {
+  const [open, setOpen] = useState(false)
+  const [typed, setTyped] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState(null)
+
+  async function handleDelete() {
+    setBusy(true)
+    setProblem(null)
+    try {
+      await deleteMyAccount()
+      // Logged out now; the site moves on by itself.
+    } catch (error) {
+      setProblem(error.message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <Button
+        variant="outline"
+        onClick={() => setOpen(true)}
+        className="justify-self-start"
+      >
+        Delete account
+      </Button>
+      {open && (
+        <Modal open onClose={() => setOpen(false)} title="Delete your account?">
+          <div className="grid gap-4">
+            <p className="text-[15px]">
+              This deletes your profile, photo, RSVPs, saved events,
+              friendships, messages and everything else that’s yours. Events you
+              posted that are already on Espial stay, without your name. It
+              can’t be undone.
+            </p>
+            <TextField
+              label={`Type your username (${username}) to confirm`}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck="false"
+              value={typed}
+              onChange={(event) => setTyped(event.target.value)}
+            />
+            <FormError>{problem}</FormError>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                disabled={busy || typed.trim().toLowerCase() !== username}
+                onClick={handleDelete}
+              >
+                {busy ? 'Deleting…' : 'Delete my account'}
+              </Button>
+              <Button variant="outline" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </>
   )
 }
 
@@ -371,6 +436,7 @@ export default function Settings() {
         >
           Log out
         </Button>
+        <DeleteAccount username={profile.username} />
       </Section>
     </NarrowPage>
   )

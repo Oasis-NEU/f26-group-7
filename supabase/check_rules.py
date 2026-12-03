@@ -479,6 +479,92 @@ found = [p["username"] for p in ana.rpc("search_people", {"words": "sample"}).ex
 check("Search leaves you out", "sample_ana" not in found and "sample_ben" in found)
 check("Search shows only public details", set(ana.rpc("search_people", {"words": "sample_ben"}).execute().data[0]) == {"id", "username", "display_name", "avatar_url", "bio", "school", "favorite_niches"})
 
+print("Profiles")
+check("Nobody can make themselves an admin", refused(lambda: ana.table("profiles").update({"role": "admin"}, returning=ReturnMethod.minimal).eq("id", ID["ana"]).execute()))
+ana.table("profiles").update({"bio": "Rule check"}, returning=ReturnMethod.minimal).eq("id", ID["ben"]).execute()
+check("Nobody can change someone else's profile", admin.table("profiles").select("bio").eq("id", ID["ben"]).single().execute().data["bio"] != "Rule check")
+for column in ("home_stop", "privacy", "role", "notification_prefs"):
+    check(f"Others can't read someone's {column}", refused(lambda: ana.table("profiles").select(column).eq("id", ID["ben"]).execute()))
+check("A logged-out visitor can't read anyone's home stop", refused(lambda: visitor.table("profiles").select("home_stop").execute()))
+check("Profiles can't be added or deleted from the site", refused(lambda: ana.table("profiles").insert({"id": ID["ana"]}).execute()) and nothing(lambda: ana.table("profiles").delete().eq("id", ID["ana"]).execute()))
+
+print("Changing events")
+published = admin.table("events").select("id,going,title").eq("status", "published").limit(1).single().execute().data
+check("Nobody can change an event's going count", nothing(lambda: ana.table("events").update({"going": 999}).eq("id", published["id"]).execute()))
+check("Nobody can edit an event", nothing(lambda: ana.table("events").update({"title": "Rule check"}).eq("id", published["id"]).execute()))
+check("Nobody can delete an event", nothing(lambda: ana.table("events").delete().eq("id", published["id"]).execute()))
+check("...it's unchanged", admin.table("events").select("id,going,title").eq("id", published["id"]).single().execute().data == published)
+mine = ana.table("events").insert({**post, "submitted_by": ID["ana"]}).execute().data[0]["id"]
+refused(lambda: ana.table("events").update({"status": "published"}).eq("id", mine).execute())  # tries; the check is below
+check("A poster can't approve their own post", admin.table("events").select("status").eq("id", mine).single().execute().data["status"] == "pending")
+admin.table("events").delete().eq("id", mine).execute()
+
+print("Changing messages and RSVPs")
+said = ana.table("messages").insert({"conversation_id": CHATS["group"], "sender_id": ID["ana"], "body": "Rule check"}).execute().data[0]["id"]
+check("Nobody can edit a message, even their own", nothing(lambda: ana.table("messages").update({"body": "Edited"}).eq("id", said).execute()))
+check("Nobody can delete a message, even their own", nothing(lambda: ana.table("messages").delete().eq("id", said).execute()))
+check("...it's unchanged", admin.table("messages").select("body").eq("id", said).single().execute().data["body"] == "Rule check")
+admin.table("messages").delete().eq("id", said).execute()
+check("Nobody can RSVP as someone else", refused(lambda: ana.table("rsvps").insert({"user_id": ID["ben"], "event_id": published["id"], "status": "going"}).execute()))
+check("Nobody can save as someone else", refused(lambda: ana.table("saves").insert({"user_id": ID["ben"], "event_id": published["id"]}).execute()))
+
+print("Photos")
+PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000" "1f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4c00000000049454e44ae426082")
+check(
+    "Nobody can upload into someone else's photo folder",
+    refused(lambda: ana.storage.from_("avatars").upload(f"{ID['ben']}/rule-check.png", PNG, {"content-type": "image/png"})),
+)
+check(
+    "A logged-out visitor can't upload",
+    refused(lambda: visitor.storage.from_("avatars").upload(f"{ID['ana']}/rule-check.png", PNG, {"content-type": "image/png"})),
+)
+ana.storage.from_("avatars").upload(f"{ID['ana']}/rule-check.png", PNG, {"content-type": "image/png", "upsert": "true"})
+check("Nobody can delete someone else's photo", ben.storage.from_("avatars").remove([f"{ID['ana']}/rule-check.png"]) == [])
+check("...but you can delete your own", len(ana.storage.from_("avatars").remove([f"{ID['ana']}/rule-check.png"])) == 1)
+
+print("Hidden")
+check("Nobody can read the migration log", nothing(lambda: ana.table("schema_migrations").select("*").execute()))
+for name, args in (
+    ("notify", {"person": ID["ben"], "kind": "reminder"}),
+    ("send_reminders", {}),
+    ("is_blocked", {"a": ID["ben"], "b": ID["cleo"]}),
+    ("rate_limit", {}),
+    ("after_block", {}),
+):
+    check(f"Nobody can call {name}()", refused(lambda: ana.rpc(name, args).execute()))
+
+print("Rate limits")
+sent, slowed = [], None
+for n in range(25):
+    try:
+        sent.append(dev.table("messages").insert({"conversation_id": CHATS["group"], "sender_id": ID["dev"], "body": f"Rule check {n}"}).execute().data[0]["id"])
+    except Exception as error:  # noqa: BLE001
+        slowed = error
+        break
+check("The 21st message in a minute is refused", len(sent) <= 20 and slowed is not None)
+check("...with a friendly reason", slowed is not None and "Slow down" in str(slowed))
+admin.table("messages").delete().in_("id", sent).execute()
+
+print("Deleting your account")
+import secrets  # noqa: E402
+
+check("A logged-out visitor can't delete anything", refused(lambda: visitor.rpc("delete_my_account").execute()))
+throwaway = {"email": f"rule-check-{secrets.token_hex(4)}@example.com", "password": secrets.token_urlsafe(18)}
+made = admin.auth.admin.create_user({**throwaway, "email_confirm": True}).user
+admin.table("profiles").update({"username": f"rule_check_{secrets.token_hex(3)}", "onboarded_at": now.isoformat()}).eq("id", made.id).execute()
+gone_soon = create_client(URL, PUBLIC_KEY)
+gone_soon.auth.sign_in_with_password(throwaway)
+gone_soon.table("saves").insert({"user_id": made.id, "event_id": published["id"]}).execute()
+gone_soon.table("friendships").insert({"requester_id": made.id, "addressee_id": ID["cleo"]}).execute()
+gone_soon.rpc("delete_my_account").execute()
+check("Deleting your account deletes it", all(u.id != made.id for u in admin.auth.admin.list_users()))
+check("...and your profile, saves and requests", all(
+    admin.table(table).select("*").eq(column, made.id).execute().data == []
+    for table, column in (("profiles", "id"), ("saves", "user_id"), ("friendships", "requester_id"))
+))
+check("...and leaves everyone else alone", len(admin.table("profiles").select("id").in_("id", list(ID.values())).execute().data) == len(ID))
+# (The request's notice to Cleo went with the account: it points at it.)
+
 failed = results.count(False)
 print(f"\n{len(results) - failed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

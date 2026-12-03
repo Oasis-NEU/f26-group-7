@@ -36,7 +36,7 @@ export default function PlanHeader({ chat }) {
             key={value}
             variant={mine === value ? 'solid' : 'outline'}
             aria-pressed={mine === value}
-            disabled={answer.isPending}
+            busy={answer.isPending}
             className="px-3 py-1.5 text-sm"
             onClick={() => answer.mutate(mine === value ? null : value)}
           >

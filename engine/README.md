@@ -105,6 +105,7 @@ engine/.venv/bin/python engine/run.py --source northeastern          # one sourc
 
 ## Adding a source
 
+0. **Read its terms first.** Only official APIs and feeds published to be used (never scraping). Note what it asks for (credit, links back, how long you may keep its data, takedowns) and add a row to "Data sources and terms" in the main `README.md`.
 1. **Write the source.** Create `engine/sources/<name>.py` with:
    - `NAME`: the value saved in `events.source`, such as `"eventbrite"`;
    - `fetch(start, end)`: returns a list of standard candidates (see `sources/__init__.py` for every field). Use the source's own categories for `niche` when it has them, set `status` when it says an event is cancelled or postponed, and set `skip` with a reason for things that aren't events.

@@ -1,4 +1,5 @@
 import { Link, NavLink } from 'react-router'
+import { initials } from '../lib/names'
 import { useAuth } from '../lib/useAuth'
 import { useUnreadTotal } from '../lib/useMessages'
 import { useUnreadNotifications } from '../lib/useNotifications'
@@ -60,6 +61,12 @@ function AccountArea() {
   }
 
   const name = profile?.displayName || profile?.username || 'You'
+  // Without a photo the link shows initials, and its name starts with
+  // them ("AR, your profile"), so someone using voice control can say what
+  // they see.
+  const profileLabel = profile?.avatarUrl
+    ? 'Your profile'
+    : `${initials(name) || '?'}, your profile`
   return (
     <div className="flex items-center gap-2">
       <NavLink
@@ -84,7 +91,7 @@ function AccountArea() {
           )}
         </span>
       </NavLink>
-      <Link to="/profile" aria-label="Your profile" title="Your profile">
+      <Link to="/profile" aria-label={profileLabel} title="Your profile">
         <Avatar name={name} src={profile?.avatarUrl} size="sm" />
       </Link>
     </div>

@@ -22,6 +22,7 @@ import EventCard from './EventCard'
 import NewPoll from './NewPoll'
 import PlanHeader from './PlanHeader'
 import PollCard from './PollCard'
+import { errorText } from '../../lib/errors'
 
 const nameOf = (person) => person.displayName || person.username
 
@@ -113,7 +114,9 @@ function Composer({ chatId, extra }) {
           Send
         </Button>
       </div>
-      <FormError>{send.error && 'That didn’t send. Try again.'}</FormError>
+      <FormError>
+        {errorText(send.error, 'That didn’t send. Try again.')}
+      </FormError>
     </form>
   )
 }
@@ -145,7 +148,7 @@ function AddPeople({ chat, onDone }) {
           </li>
         ))}
       </ul>
-      <FormError>{add.error?.message}</FormError>
+      <FormError>{errorText(add.error)}</FormError>
     </>
   )
 }

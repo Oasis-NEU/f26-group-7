@@ -38,9 +38,11 @@ export default function PollCard({ poll, people }) {
             <li key={option.id}>
               <button
                 type="button"
-                disabled={poll.closed || busy}
+                disabled={poll.closed}
+                // While a vote saves: ignore presses, but keep focus.
+                aria-disabled={busy || undefined}
                 aria-pressed={option.mine}
-                onClick={() => choose(option.id)}
+                onClick={() => !busy && choose(option.id)}
                 className={`relative grid w-full overflow-hidden border-2 border-current px-3 py-1.5 text-left disabled:cursor-default ${
                   option.mine ? 'font-bold' : ''
                 }`}

@@ -26,6 +26,7 @@ import { sendReport } from '../lib/reports'
 import { AuthContext } from '../lib/useAuth'
 import Admin from './Admin'
 import UserProfile from './UserProfile'
+import { axeProblems } from '../test/axe'
 
 // Reporting, blocking and the admin page, with the database faked.
 vi.mock('../lib/supabase', () => ({ supabase: {} }))
@@ -108,6 +109,7 @@ describe('reporting', () => {
       await screen.findByRole('button', { name: 'Report @sample_dev' }),
     )
     const dialog = screen.getByRole('dialog', { name: 'Report @sample_dev' })
+    expect(await axeProblems()).toEqual([])
     fireEvent.click(within(dialog).getByRole('button', { name: 'Send report' }))
     expect(await within(dialog).findByText('Choose a reason.')).toBeVisible()
     expect(sendReport).not.toHaveBeenCalled()
@@ -139,6 +141,7 @@ describe('blocking', () => {
     show(<UserProfile />, { path: '/u/sample_dev' })
     fireEvent.click(await screen.findByRole('button', { name: 'Block' }))
     const dialog = screen.getByRole('dialog', { name: 'Block @sample_dev?' })
+    expect(await axeProblems()).toEqual([])
     expect(
       within(dialog).getByText('Dev Shah can’t message you one-to-one.'),
     ).toBeVisible()
@@ -251,6 +254,7 @@ describe('the admin page', () => {
     expect(await screen.findByRole('link', { name: 'Zine swap' })).toBeVisible()
     expect(screen.queryByText('Already over')).toBeNull()
     expect(screen.getByText('@sample_ana')).toBeVisible()
+    expect(await axeProblems()).toEqual([])
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
     await waitFor(() =>
       expect(reviewPost).toHaveBeenCalledWith(42, 'published'),
