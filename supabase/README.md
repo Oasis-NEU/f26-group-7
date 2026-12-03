@@ -31,6 +31,7 @@ numbered and run in order, like commits for the database.
 | `0012_friends_only_messages.sql` | One-to-one chats only accept messages while the two people are still friends (`can_post()`), so unfriending stops someone's messages |
 | `0013_plans_and_polls.sql` | Plans (a chat about one event, with In / Maybe / Out answers) and polls in groups and plans (one vote each, live, closable by their maker) |
 | `0014_notifications.sql` | Notifications made by triggers (friend requests, invites, event changes, friends going, reviews), reminders every 15 minutes with pg_cron, notification settings, and posting events for approval (`review_event()`, admins only) |
+| `0015_admin_and_trending.sql` | Blocking (ends the friendship, stops requests and one-to-one messages, hides RSVPs, search and suggestions), reports (admins see them, `handle_report()`), engine runs for `/admin`, admins reading every event, `trending_events()` (counts only) and `search_people()` |
 
 Before running `0008_postponed.sql`, run the read-only check at the top
 of the file: it confirms the name of the rule it replaces.
@@ -128,8 +129,9 @@ such as the sample events (`'seed'`). See `engine/README.md`.
 
 `sample_people.py` makes four made-up accounts (`sample-*@example.com`)
 with different privacy settings, friendships, RSVPs, two chats and a plan
-with a poll, so friends and
-privacy can be tried before there are real users. `check_rules.py` signs
+with a poll, so friends and privacy can be tried before there are real
+users. Dev is an admin, so there's someone to try `/admin` as, with a
+posted event waiting for approval, a report and an engine run to see. `check_rules.py` signs
 in as them, the way the website does, and checks every friends and
 privacy and chat rule against the real database. Both need migrations
 0010 and 0011 and the engine's keys:
@@ -143,8 +145,8 @@ engine/.venv/bin/python supabase/sample_people.py --remove  # delete them
 
 ## Admins
 
-Admins can approve or turn down the events people post (and, from step
-14, use `/admin`). Only the dashboard can make someone an admin: in the
+Admins use `/admin`: they approve or turn down the events people post,
+see how the engine's runs went, and handle reports. Only the dashboard can make someone an admin: in the
 SQL Editor, with their username,
 
 ```sql
