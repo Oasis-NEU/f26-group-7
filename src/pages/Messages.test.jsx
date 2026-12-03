@@ -33,6 +33,11 @@ vi.mock('../lib/friends', async (importOriginal) => ({
   ...(await importOriginal()),
   fetchMyCircle: vi.fn(),
 }))
+vi.mock('../lib/plans', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchPolls: vi.fn(() => Promise.resolve(new Map())),
+  watchPolls: vi.fn(() => () => {}),
+}))
 vi.mock('../lib/messages', async (importOriginal) => ({
   ...(await importOriginal()),
   fetchInbox: vi.fn(),
@@ -129,7 +134,10 @@ beforeEach(() => {
   fetchInbox.mockResolvedValue(chats)
   fetchUnreadTotal.mockResolvedValue(2)
   fetchMyCircle.mockResolvedValue({
-    friendships: [],
+    friendships: [
+      { requester_id: 'me', addressee_id: 'ben', status: 'accepted' },
+      { requester_id: 'dev', addressee_id: 'me', status: 'accepted' },
+    ],
     friends: [ben, dev],
     received: [],
     sent: [],
@@ -215,6 +223,20 @@ describe('a chat', () => {
       onMessage({})
     })
     expect(await screen.findByText('Great!')).toBeVisible()
+  })
+
+  it('explains why you can’t reply to someone who isn’t your friend any more', async () => {
+    fetchMyCircle.mockResolvedValue({
+      friendships: [],
+      friends: [],
+      received: [],
+      sent: [],
+    })
+    show(undefined, '/messages/1')
+    expect(await screen.findByText(/aren’t friends any more/)).toBeVisible()
+    expect(screen.queryByLabelText('Message')).toBeNull()
+    // The history is still there to read.
+    expect(screen.getByText('Yes!')).toBeVisible()
   })
 
   it('says when a chat isn’t available', async () => {

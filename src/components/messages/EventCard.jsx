@@ -16,7 +16,7 @@ export default function EventCard({ event }) {
   return (
     <Link
       to={`/events/${event.id}`}
-      className="mt-2 grid gap-1 border-2 border-current bg-paper px-3 py-2 text-ink hover:underline"
+      className="mt-2 grid min-w-0 gap-1 border-2 border-current bg-paper px-3 py-2 [overflow-wrap:anywhere] text-ink hover:underline"
     >
       <span className="text-xs font-bold">{event.niche}</span>
       <span className="font-bold">{event.title}</span>

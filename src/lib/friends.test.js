@@ -3,6 +3,7 @@ import {
   cleanSearch,
   connection,
   removeFriendship,
+  searchPeople,
   sendRequest,
   suggestionReason,
   toPerson,
@@ -173,5 +174,35 @@ describe('removeFriendship', () => {
       'or',
       'and(requester_id.eq.me,addressee_id.eq.ana),and(requester_id.eq.ana,addressee_id.eq.me)',
     ])
+  })
+})
+
+describe('searchPeople', () => {
+  const methods = (calls) => calls.map(([name]) => name)
+
+  it('searches names at every school, ignoring the school picked', async () => {
+    const calls = respondWith({ data: [], error: null })
+    await searchPeople({ text: 'ben', school: 'Northeastern' }, ME)
+    expect(calls).toContainEqual([
+      'or',
+      'username.ilike.*ben*,display_name.ilike.*ben*',
+    ])
+    expect(calls).not.toContainEqual(['eq', 'school', 'Northeastern'])
+  })
+
+  it('lists a school when nothing is typed', async () => {
+    const calls = respondWith({ data: [], error: null })
+    await searchPeople({ text: '', school: 'MassArt' }, ME)
+    expect(calls).toContainEqual(['eq', 'school', 'MassArt'])
+    expect(methods(calls)).not.toContain('or')
+  })
+
+  it('lists everyone for any school with nothing typed, leaving you out', async () => {
+    const calls = respondWith({ data: [], error: null })
+    await searchPeople({ text: ' b ', school: '' }, ME)
+    expect(methods(calls)).not.toContain('or')
+    expect(methods(calls)).not.toContain('eq')
+    expect(calls).toContainEqual(['neq', 'id', ME])
+    expect(calls).toContainEqual(['limit', 20])
   })
 })

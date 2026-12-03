@@ -20,8 +20,8 @@ export default defineConfig([
     },
   },
   {
-    // Scripts in scripts/ run in Node, not the browser.
-    files: ['scripts/**/*.js'],
+    // Scripts in scripts/ and supabase/ run in Node, not the browser.
+    files: ['scripts/**/*.js', 'supabase/**/*.js'],
     languageOptions: { globals: globals.node },
   },
 ])

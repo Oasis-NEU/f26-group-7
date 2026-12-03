@@ -46,6 +46,12 @@ vi.mock('./lib/messages', async (importOriginal) => ({
   fetchUnreadTotal: vi.fn(() => Promise.resolve(0)),
   watchMessages: () => () => {},
 }))
+// Fake polls: none, and no live connection.
+vi.mock('./lib/plans', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchPolls: vi.fn(() => Promise.resolve(new Map())),
+  watchPolls: vi.fn(() => () => {}),
+}))
 vi.mock('./lib/myEvents', () => ({
   fetchMyUpcoming: vi.fn(() =>
     Promise.resolve({ going: [], interested: [], saved: [] }),

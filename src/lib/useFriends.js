@@ -65,13 +65,14 @@ export function useSuggestions() {
   })
 }
 
-// People matching the search box or the school picker.
+// People matching the search box, or at the school picked (see
+// searchPeople for how the two work together).
 export function usePeopleSearch({ text, school }) {
   const { user } = useAuth()
   return useQuery({
     queryKey: [...FRIENDS, 'search', text, school, user?.id],
     queryFn: () => searchPeople({ text, school }, user.id),
-    enabled: Boolean(user) && (text.trim().length >= 2 || Boolean(school)),
+    enabled: Boolean(user),
   })
 }
 

@@ -3,10 +3,11 @@ import { Link, useNavigate } from 'react-router'
 import { dayLabel, formatTime, shortDate } from '../../lib/dates'
 import { MAX_MESSAGE, messagesByDay } from '../../lib/messages'
 import { useAuth } from '../../lib/useAuth'
-import { useMyCircle } from '../../lib/useFriends'
+import { useConnection, useMyCircle } from '../../lib/useFriends'
 import {
   useAddToGroup,
   useChat,
+  useChatPolls,
   useLeaveGroup,
   useMarkRead,
   useMessages,
@@ -17,10 +18,13 @@ import { Button } from '../ui/Button'
 import FormError from '../ui/FormError'
 import Modal from '../ui/Modal'
 import EventCard from './EventCard'
+import NewPoll from './NewPoll'
+import PlanHeader from './PlanHeader'
+import PollCard from './PollCard'
 
 const nameOf = (person) => person.displayName || person.username
 
-function Message({ message, sender, mine, showName }) {
+function Message({ message, sender, mine, showName, poll, people }) {
   return (
     <li className={`flex gap-2 ${mine ? 'justify-end' : ''}`}>
       {!mine && (
@@ -30,16 +34,27 @@ function Message({ message, sender, mine, showName }) {
           size="sm"
         />
       )}
-      <div className={`grid max-w-[80%] ${mine ? 'justify-items-end' : ''}`}>
+      {/* At most 80% of the chat's width, so long messages wrap. min-w-0
+          lets it shrink below its longest word; that word then breaks. */}
+      <div
+        className={`flex max-w-[80%] min-w-0 flex-col ${mine ? 'items-end' : 'items-start'}`}
+      >
         {showName && !mine && (
           <span className="text-xs font-bold">
             {sender ? nameOf(sender) : 'Someone who left'}
           </span>
         )}
         <div
-          className={`border-2 border-ink px-3 py-2 ${mine ? 'bg-ink text-on-ink' : ''}`}
+          className={`max-w-full min-w-0 border-2 border-ink px-3 py-2 ${mine ? 'bg-ink text-on-ink' : ''}`}
         >
-          <p className="break-words whitespace-pre-wrap">{message.body}</p>
+          {poll ? (
+            <PollCard poll={poll} people={people} />
+          ) : (
+            // Keeps line breaks, and breaks a long link or word anywhere.
+            <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">
+              {message.body}
+            </p>
+          )}
           {message.eventId !== null && <EventCard event={message.event} />}
         </div>
         <span className="mt-0.5 text-xs text-muted">
@@ -50,7 +65,8 @@ function Message({ message, sender, mine, showName }) {
   )
 }
 
-function Composer({ chatId }) {
+// The box to write in. `extra` goes beside Send (the Poll button).
+function Composer({ chatId, extra }) {
   const send = useSend(chatId)
   const [body, setBody] = useState('')
   const form = useRef(null)
@@ -81,8 +97,9 @@ function Composer({ chatId }) {
               form.current.requestSubmit()
             }
           }}
-          className="min-h-12 flex-1 resize-y border-2 border-ink bg-transparent px-3 py-2"
+          className="min-h-12 min-w-0 flex-1 resize-y border-2 border-ink bg-transparent px-3 py-2"
         />
+        {extra}
         <Button type="submit" disabled={!body.trim() || send.isPending}>
           Send
         </Button>
@@ -125,6 +142,7 @@ function AddPeople({ chat, onDone }) {
 }
 
 function GroupActions({ chat }) {
+  const what = chat.kind === 'plan' ? 'plan' : 'group'
   const navigate = useNavigate()
   const leave = useLeaveGroup(chat.id)
   const [open, setOpen] = useState(null) // 'add', 'leave' or null
@@ -144,12 +162,16 @@ function GroupActions({ chat }) {
         className="px-3 py-1.5 text-sm"
         onClick={() => setOpen('leave')}
       >
-        Leave group
+        Leave {what}
       </Button>
       <Modal open={open === 'add'} onClose={close} title="Add people">
         {open === 'add' && <AddPeople chat={chat} onDone={close} />}
       </Modal>
-      <Modal open={open === 'leave'} onClose={close} title="Leave this group?">
+      <Modal
+        open={open === 'leave'}
+        onClose={close}
+        title={`Leave this ${what}?`}
+      >
         <p>
           You’ll stop getting its messages. A friend in it can add you back.
         </p>
@@ -162,7 +184,7 @@ function GroupActions({ chat }) {
               })
             }
           >
-            Leave group
+            Leave {what}
           </Button>
           <Button variant="outline" onClick={close}>
             Stay
@@ -173,12 +195,30 @@ function GroupActions({ chat }) {
   )
 }
 
+// The box to write in, or, in a one-to-one chat with someone who isn't your
+// friend any more, why there isn't one (the database won't take the
+// message either).
+function Reply({ chatId, kind, other }) {
+  const extra = kind !== 'direct' ? <NewPoll chatId={chatId} /> : null
+  const link = useConnection(other?.id)
+  if (kind === 'direct' && other && link !== null && link !== 'friends') {
+    return (
+      <p className="mt-4 border-2 border-dashed border-rule-light px-4 py-3 text-[15px]">
+        You and {nameOf(other)} aren’t friends any more, so you can’t send
+        messages here.
+      </p>
+    )
+  }
+  return <Composer chatId={chatId} extra={extra} />
+}
+
 // One chat: who's in it, its messages by day, and a box to write in. New
 // messages appear as they arrive, and the chat is marked read while open.
 export default function ChatView({ chatId }) {
   const { user } = useAuth()
   const chat = useChat(chatId)
   const messages = useMessages(chatId)
+  const polls = useChatPolls(chatId)
   const end = useRef(null)
   const latest = messages.data?.at(-1)?.id
   useMarkRead(chat.data ? chatId : null, latest)
@@ -204,8 +244,8 @@ export default function ChatView({ chatId }) {
 
   const { kind, title, members } = chat.data
   const others = members.filter((person) => person.id !== user.id)
-  const name =
-    kind === 'group' ? title : others[0] ? nameOf(others[0]) : 'Just you'
+  const shared = kind !== 'direct' // a group or a plan
+  const name = shared ? title : others[0] ? nameOf(others[0]) : 'Just you'
   const byId = new Map(members.map((person) => [person.id, person]))
 
   return (
@@ -227,14 +267,16 @@ export default function ChatView({ chatId }) {
               name
             )}
           </h2>
-          {kind === 'group' && (
+          {shared && (
             <p className="text-sm">
               You, {others.map(nameOf).join(', ') || 'and nobody else yet'}
             </p>
           )}
         </div>
-        {kind === 'group' && <GroupActions chat={chat.data} />}
+        {shared && <GroupActions chat={chat.data} />}
       </div>
+
+      {kind === 'plan' && <PlanHeader chat={chat.data} />}
 
       {messages.isPending && <p>Loading messages…</p>}
       {messages.isError && <p>Messages didn’t load. Try refreshing.</p>}
@@ -242,7 +284,7 @@ export default function ChatView({ chatId }) {
         <p className="text-[15px]">No messages yet. Say hi.</p>
       )}
       {messages.data && messages.data.length > 0 && (
-        <div className="grid max-h-[60vh] gap-6 overflow-y-auto pr-1">
+        <div className="grid max-h-[50vh] gap-6 overflow-y-auto pr-1 lg:max-h-[60vh]">
           {messagesByDay(messages.data).map((day) => (
             <section key={day.date.toDateString()} className="grid gap-3">
               <h3 className="text-center text-xs font-bold text-muted">
@@ -255,7 +297,9 @@ export default function ChatView({ chatId }) {
                     message={message}
                     sender={byId.get(message.senderId)}
                     mine={message.senderId === user.id}
-                    showName={kind === 'group'}
+                    showName={shared}
+                    poll={polls.data?.get(message.pollId)}
+                    people={byId}
                   />
                 ))}
               </ul>
@@ -265,7 +309,7 @@ export default function ChatView({ chatId }) {
         </div>
       )}
 
-      <Composer chatId={chatId} />
+      <Reply chatId={chatId} kind={kind} other={others[0]} />
     </section>
   )
 }
