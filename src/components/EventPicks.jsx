@@ -4,24 +4,21 @@ import { actualEnd, actualStart } from '../lib/schedule'
 import AlertChip from './AlertChip'
 import LineBadge from './LineBadge'
 
-// "For you" on Home: a row of events in your niches. `picks` comes from
-// pickForYou(): [{ event, walkMinutes }]. Nothing shows without picks.
-export default function ForYou({ picks, homeStop }) {
-  if (picks.length === 0) return null
+// A row of a few events on Home, each with a line or two saying why it's
+// there ("You like Records", "12 going"). `items` is [{ event, notes }].
+// Nothing shows without items.
+export default function EventPicks({ id, title, intro, items }) {
+  if (items.length === 0) return null
 
   return (
-    <section aria-labelledby="for-you" className="pb-10">
-      <h2 id="for-you" className="text-title font-bold">
-        For you
+    <section aria-labelledby={id} className="pb-10">
+      <h2 id={id} className="text-title font-bold">
+        {title}
       </h2>
-      <p className="mt-1 text-[15px]">
-        {homeStop
-          ? `In your niches, closest to ${homeStop} first.`
-          : 'In your niches, soonest first.'}
-      </p>
+      <p className="mt-1 text-[15px]">{intro}</p>
 
       <ul className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {picks.map(({ event, walkMinutes }) => (
+        {items.map(({ event, notes }) => (
           <li
             key={event.id}
             className="grid content-start justify-items-start gap-1 border-t-2 border-ink pt-3"
@@ -29,7 +26,7 @@ export default function ForYou({ picks, homeStop }) {
             <p className="text-sm font-bold">{event.niche}</p>
             <Link
               to={`/events/${event.id}`}
-              className="text-lg leading-snug font-bold hover:underline"
+              className="text-lg leading-snug font-bold [overflow-wrap:anywhere] hover:underline"
             >
               {event.title}
             </Link>
@@ -40,12 +37,12 @@ export default function ForYou({ picks, homeStop }) {
               <LineBadge line={event.line} />
               {event.stop}
             </p>
-            {walkMinutes !== null && (
-              <p className="text-[15px]">
-                {walkMinutes}-min walk from {homeStop}
-              </p>
-            )}
             {event.change && <AlertChip change={event.change} />}
+            <ul className="mt-1 grid gap-0.5 text-sm font-bold">
+              {notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
           </li>
         ))}
       </ul>
