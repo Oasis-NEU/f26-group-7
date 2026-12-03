@@ -87,6 +87,7 @@ const row = {
   adults_only: false,
   source: 'seed',
   source_url: null,
+  kind: 'event',
 }
 
 describe('toEvent', () => {
@@ -120,6 +121,11 @@ describe('toEvent', () => {
     expect(event.change).toBeNull()
     expect(event.price).toBeNull()
     expect(event.isFree).toBeNull()
+  })
+
+  it('marks exhibitions as on view', () => {
+    expect(toEvent(row).onView).toBe(false)
+    expect(toEvent({ ...row, kind: 'exhibition' }).onView).toBe(true)
   })
 
   it('reads prices that arrive as text', () => {

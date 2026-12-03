@@ -14,10 +14,11 @@ engine/.venv/bin/python engine/run.py             # save
 | `northeastern`, `massart`, `suffolk`, `emmanuel` | College event calendars (`sources/localist.py`): concerts, gallery openings, talks | Nothing: Localist's public interface has no key                                                                                     |
 | `ticketmaster`                                   | Concerts, theatre and comedy (`sources/ticketmaster.py`)                           | `TICKETMASTER_API_KEY`, which needs an approved application. Until then the report says "Not set up yet" and the run still succeeds |
 
-College calendars list every day of an exhibition and every session of a daily class, so two rules keep the timetable readable:
+College calendars list every day of an exhibition and every session of a daily class, so three rules keep the timetable readable:
 
-- **All-day listings are skipped.** These are exhibitions "on view" and building hours. Openings and gallery talks are separate timed events, so they stay.
-- **Events listed 5 or more times in the dates searched are skipped,** as "repeats most days".
+- **Gallery and museum shows become one exhibition.** A listing whose niche is Galleries or Museums, and that's all-day or runs 3 days or more, is saved once with `kind = 'exhibition'`. It's on view from its first day to its last, and the site shows it as "On view through Dec 20". The run's dates come from the event itself, so a show stays an exhibition to its last day. An exhibition's dates just update when they change; there's no "delayed" for a show.
+- **Other all-day listings are skipped.** These are building hours, exam weeks and breaks. Openings and gallery talks are separate timed events, so they stay.
+- **Other events listed 5 or more times in the dates searched are skipped,** as "repeats most days" (daily yoga, for example).
 
 **Adding a college or museum whose calendar runs on Localist** (its address answers at `/api/2/events`) takes two lines:
 

@@ -1,3 +1,5 @@
+import { longDate, shortDate } from './dates'
+
 // When and where an event is really happening, once changed plans
 // (delayed, running early, cancelled, postponed, venue change) are taken
 // into account.
@@ -43,13 +45,29 @@ export function isOver(event, now) {
   return end <= now
 }
 
+// The last day an exhibition is on view. Its `end` is the day after.
+export function lastDay(event) {
+  return new Date(event.end.getTime() - 1)
+}
+
+// When an exhibition is on: "On view through Dec 20", or for one that
+// hasn't opened yet, "Opens Mon, Dec 7, on view through Dec 11".
+export function onViewText(event, now = new Date()) {
+  const through = `through ${shortDate(lastDay(event))}`
+  if (event.start > now) {
+    return `Opens ${longDate(event.start)}, on view ${through}`
+  }
+  return `On view ${through}`
+}
+
 // The event to show next: happening now or still to come, soonest first.
-// Cancelled and postponed events are skipped. An event with no end time counts as over
+// Cancelled and postponed events are skipped, and so are exhibitions,
+// which aren't at a time. An event with no end time counts as over
 // once it starts.
 export function nextEvent(events, now) {
   let next = null
   for (const event of events) {
-    if (isOff(event)) continue
+    if (isOff(event) || event.onView) continue
     const over = actualEnd(event) ?? actualStart(event)
     if (over <= now) continue
     if (!next || actualStart(event) < actualStart(next)) next = event

@@ -6,7 +6,9 @@ import {
   isHappening,
   isOff,
   isOver,
+  lastDay,
   nextEvent,
+  onViewText,
 } from './schedule'
 
 const at = (time) => new Date(`2026-11-14T${time}:00`)
@@ -72,6 +74,39 @@ describe('isOver', () => {
   it('assumes two hours without an end time', () => {
     expect(isOver(event({ end: null }), at('18:30'))).toBe(false)
     expect(isOver(event({ end: null }), at('19:00'))).toBe(true)
+  })
+})
+
+describe('exhibitions', () => {
+  // On view Nov 10 to Nov 20: its end is the start of Nov 21.
+  const show = {
+    onView: true,
+    start: new Date(2026, 10, 10),
+    end: new Date(2026, 10, 21),
+  }
+
+  it('knows the last day it is on view', () => {
+    expect(lastDay(show).toDateString()).toBe(
+      new Date(2026, 10, 20).toDateString(),
+    )
+  })
+
+  it('says until when it is on view', () => {
+    expect(onViewText(show, new Date(2026, 10, 14, 12))).toBe(
+      'On view through Nov 20',
+    )
+  })
+
+  it('says when it opens, if it has not yet', () => {
+    expect(onViewText(show, new Date(2026, 10, 5, 12))).toBe(
+      'Opens Tue, Nov 10, on view through Nov 20',
+    )
+  })
+
+  it('is never the next event', () => {
+    const open = { ...show, id: 1, start: at('12:00'), end: at('23:00') }
+    const later = event({ id: 2, start: at('20:00'), end: at('22:00') })
+    expect(nextEvent([open, later], at('16:00')).id).toBe(2)
   })
 })
 

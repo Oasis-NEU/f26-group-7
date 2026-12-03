@@ -30,6 +30,7 @@ export const EVENT_COLUMNS = [
   'adults_only',
   'source',
   'source_url',
+  'kind',
 ].join(',')
 
 function toDate(value) {
@@ -78,6 +79,9 @@ export function toEvent(row) {
     adultsOnly: row.adults_only,
     source: row.source,
     sourceUrl: row.source_url,
+    // An exhibition: on view from `start` (its first day) until `end` (the
+    // day after its last), rather than at a time.
+    onView: row.kind === 'exhibition',
   }
 }
 

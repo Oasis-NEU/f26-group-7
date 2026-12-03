@@ -37,6 +37,15 @@ describe('forYouFilters', () => {
 })
 
 describe('pickForYou', () => {
+  it('leaves out exhibitions', () => {
+    const picks = pickForYou(
+      [event(1, { onView: true }), event(2)],
+      'Symphony',
+      now,
+    )
+    expect(ids(picks)).toEqual([2])
+  })
+
   it('puts the closest to your home stop first', () => {
     const events = [
       event(1, { at: 'Park Street' }),

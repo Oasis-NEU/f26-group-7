@@ -3,7 +3,7 @@
 -- Not a migration: this adds rows, not structure. Paste it into the
 -- Supabase SQL editor and run it. It's safe to run again any time; it
 -- replaces the old sample rows and moves them to the coming month.
--- Needs migrations 0001-0004.
+-- Needs migrations 0001-0009.
 --
 -- Every row is tagged source = 'seed', so real events from the engine are
 -- never touched. Dates are "today + N days" in Boston time, so the events
@@ -21,6 +21,7 @@
 --   - free, cheap, over $20, over $50 and unknown prices
 --   - addresses (street only, never a house number), a few left empty
 --   - three 21+ events
+--   - two exhibitions on view for weeks (kind = 'exhibition')
 --   - three hidden events (two pending, one rejected) that must NOT show
 --     anywhere on the site; they check the "only published events are
 --     public" rule from 0004
@@ -306,3 +307,37 @@ from v
 cross join today
 join stops s on s.name = v.stop
 left join special on special.n = v.n;
+
+-- Two exhibitions, on view for weeks rather than at one time: one already
+-- open, one opening next week. start_at is the first day (midnight in
+-- Boston) and ends_at the day after the last (see migration 0009).
+with today as (
+  select (now() at time zone 'America/New_York')::date as d
+)
+insert into public.events (
+  title, niche, kind, neighborhood, venue, address, stop, line,
+  walk_minutes, going, start_at, ends_at, description, price_min,
+  price_max, is_free, lat, lng, source, source_id
+)
+select
+  x.title, x.niche, 'exhibition', x.neighborhood, x.venue, x.address,
+  x.stop, x.line, x.walk_minutes, x.going,
+  (today.d + x.first_day)::timestamp at time zone 'America/New_York',
+  (today.d + x.last_day + 1)::timestamp at time zone 'America/New_York',
+  x.description, 0, 0, true, x.lat, x.lng, 'seed', 'seed:' || x.n
+from today
+cross join (
+  values
+    (55, 'Student print show', 'Galleries', 'Fenway',
+      'Ruggles St student gallery', 'Ruggles St, Boston, MA 02120', 'Ruggles',
+      'OL', 3, 6, -12, 20, 42.3378, -71.0872,
+      'Screen prints, etchings and risograph zines from this year''s printmaking students.'),
+    (56, 'Photographs of the Fenway', 'Museums', 'Fenway',
+      'Huntington Ave museum gallery', 'Huntington Ave, Boston, MA 02115',
+      'Museum of Fine Arts', 'GL E', 2, 14, 6, 40, 42.3389, -71.0941,
+      'A century of the neighborhood in black and white, from the Victory Gardens to Kenmore Square.')
+) as x (
+  n, title, niche, neighborhood, venue, address, stop, line, walk_minutes,
+  going, first_day, last_day, lat, lng, description
+);
+

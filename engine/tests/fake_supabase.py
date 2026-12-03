@@ -32,6 +32,10 @@ class FakeQuery:
         self.checks.append((column, lambda v: v is not None and _time(v) >= _time(value)))
         return self
 
+    def gt(self, column, value):
+        self.checks.append((column, lambda v: v is not None and _time(v) > _time(value)))
+        return self
+
     def lt(self, column, value):
         self.checks.append((column, lambda v: v is not None and _time(v) < _time(value)))
         return self

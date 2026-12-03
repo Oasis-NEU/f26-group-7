@@ -25,6 +25,7 @@ numbered and run in order, like commits for the database.
 | `0006_rsvps_and_saves.sql` | Going/Interested on RSVPs (only the status can change), a going count that only counts Going, and the private `saves` table |
 | `0007_search_events.sql` | `search_events()`: one search for words (matching the start of words, so "rec" finds "records"), dates, niches, walking distance from a stop, and price, plus the `distance_m()` helper |
 | `0008_postponed.sql` | Allows `'postponed'` as a changed plan (off for now, new date to come), which the engine sets |
+| `0009_on_view.sql` | Exhibitions: `kind` (`'event'` or `'exhibition'`) and a search that finds an exhibition on any day it's on view |
 
 Before running `0008_postponed.sql`, run the read-only check at the top
 of the file: it confirms the name of the rule it replaces.
@@ -63,8 +64,9 @@ If a file is in `migrations/` but not in this list, it hasn't been run yet.
 
 ## Sample data
 
-`seed.sql` adds about 50 made-up events over the next 30 days, with dates
-counted from today, so they always show on the site. They cover every
+`seed.sql` adds about 50 made-up events over the next 30 days, plus two
+exhibitions on view for weeks, with dates counted from today, so they
+always show on the site. They cover every
 niche, stop and alert, a range of prices and walking distances, and three
 21+ events. Every row has `source = 'seed'`. Running the file again
 replaces the old sample rows with fresh dates and never touches real

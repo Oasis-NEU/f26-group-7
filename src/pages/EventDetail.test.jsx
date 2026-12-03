@@ -102,6 +102,30 @@ describe('EventDetail', () => {
     expect(screen.queryByRole('link', { name: /Calendar/ })).toBeNull()
   })
 
+  it('shows an exhibition as on view, without calendar buttons', async () => {
+    const opened = new Date()
+    opened.setDate(opened.getDate() - 3)
+    opened.setHours(0, 0, 0, 0)
+    const closes = new Date(opened)
+    closes.setDate(closes.getDate() + 20)
+    fetchEvent.mockResolvedValue({
+      ...event,
+      onView: true,
+      start: opened,
+      end: closes,
+    })
+    renderPage()
+
+    expect(await screen.findByText(/^On view through/)).toBeVisible()
+    expect(
+      screen.getByRole('link', { name: /Directions in Google Maps/ }),
+    ).toBeVisible()
+    expect(screen.queryByRole('link', { name: /Calendar/ })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: /Apple or Outlook/ }),
+    ).toBeNull()
+  })
+
   it('says so when there is no such event', async () => {
     fetchEvent.mockResolvedValue(null)
     renderPage()
