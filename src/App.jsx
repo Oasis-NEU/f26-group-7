@@ -1,3 +1,4 @@
+import { lazy } from 'react'
 import { Route, Routes } from 'react-router'
 import {
   RequireAuth,
@@ -6,23 +7,26 @@ import {
 } from './components/Guards'
 import AppLayout from './layouts/AppLayout'
 import AuthLayout from './layouts/AuthLayout'
-import Admin from './pages/Admin'
-import CreateEvent from './pages/CreateEvent'
-import EventDetail from './pages/EventDetail'
-import Explore from './pages/Explore'
-import Friends from './pages/Friends'
 import Home from './pages/Home'
-import Login from './pages/Login'
-import Messages from './pages/Messages'
 import NotFound from './pages/NotFound'
-import Notifications from './pages/Notifications'
-import Onboarding from './pages/Onboarding'
-import Profile from './pages/Profile'
-import Settings from './pages/Settings'
-import Signup from './pages/Signup'
-import Styleguide from './pages/Styleguide'
-import UserProfile from './pages/UserProfile'
-import Welcome from './pages/Welcome'
+
+// Pages download when first visited, so the first load is only what Home
+// needs. (Home and Not found are small and come straight away.)
+const Admin = lazy(() => import('./pages/Admin'))
+const CreateEvent = lazy(() => import('./pages/CreateEvent'))
+const EventDetail = lazy(() => import('./pages/EventDetail'))
+const Explore = lazy(() => import('./pages/Explore'))
+const Friends = lazy(() => import('./pages/Friends'))
+const Login = lazy(() => import('./pages/Login'))
+const Messages = lazy(() => import('./pages/Messages'))
+const Notifications = lazy(() => import('./pages/Notifications'))
+const Onboarding = lazy(() => import('./pages/Onboarding'))
+const Profile = lazy(() => import('./pages/Profile'))
+const Settings = lazy(() => import('./pages/Settings'))
+const Signup = lazy(() => import('./pages/Signup'))
+const Styleguide = lazy(() => import('./pages/Styleguide'))
+const UserProfile = lazy(() => import('./pages/UserProfile'))
+const Welcome = lazy(() => import('./pages/Welcome'))
 
 // Every page on the site. Pages inside a layout route share its frame;
 // pages inside a guard route only show when the guard allows it.

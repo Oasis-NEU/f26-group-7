@@ -139,14 +139,15 @@ function visit(path, auth = LOGGED_OUT) {
   )
 }
 
-function pageTitle() {
-  return screen.getByRole('heading', { level: 1 }).textContent
+// The page's title, once the page has loaded (pages load when visited).
+async function pageTitle() {
+  return (await screen.findByRole('heading', { level: 1 })).textContent
 }
 
 describe('pages anyone can see', () => {
   it('shows the home page at /', async () => {
     visit('/')
-    expect(pageTitle()).toBe('Find the small stuff')
+    expect(await pageTitle()).toBe('Find the small stuff')
     expect(await screen.findByText(/No events this week yet/)).toBeVisible()
     expect(screen.getByRole('status')).toHaveTextContent(
       '0 small things happening around Fenway and downtown this week.',
@@ -229,9 +230,9 @@ describe('pages anyone can see', () => {
     ['/welcome', 'Find the small stuff'],
     ['/login', 'Log in'],
     ['/signup', 'Sign up'],
-  ])('shows the right page at %s', (path, title) => {
+  ])('shows the right page at %s', async (path, title) => {
     visit(path)
-    expect(pageTitle()).toBe(title)
+    expect(await pageTitle()).toBe(title)
   })
 
   it('shows the event page for an event address', async () => {
@@ -253,9 +254,9 @@ describe('pages anyone can see', () => {
     ).toBeVisible()
   })
 
-  it('shows the not-found page for unknown addresses', () => {
+  it('shows the not-found page for unknown addresses', async () => {
     visit('/no-such-page')
-    expect(pageTitle()).toMatch(/isn’t on the line/)
+    expect(await pageTitle()).toMatch(/isn’t on the line/)
   })
 })
 
@@ -269,9 +270,9 @@ describe('pages that need an account', () => {
     '/events/new',
     '/admin',
     '/onboarding',
-  ])('sends logged-out visitors from %s to Log in', (path) => {
+  ])('sends logged-out visitors from %s to Log in', async (path) => {
     visit(path)
-    expect(pageTitle()).toBe('Log in')
+    expect(await pageTitle()).toBe('Log in')
   })
 
   it.each([
@@ -282,19 +283,19 @@ describe('pages that need an account', () => {
     ['/notifications', 'Notifications'],
     ['/settings', 'Settings'],
     ['/events/new', 'Post an event'],
-  ])('shows %s when logged in', (path, title) => {
+  ])('shows %s when logged in', async (path, title) => {
     visit(path, LOGGED_IN)
-    expect(pageTitle()).toBe(title)
+    expect(await pageTitle()).toBe(title)
   })
 
-  it('shows /admin only to admins', () => {
+  it('shows /admin only to admins', async () => {
     visit('/admin', LOGGED_IN)
-    expect(pageTitle()).toBe('This stop isn’t on the line')
+    expect(await pageTitle()).toBe('This stop isn’t on the line')
   })
 
   it('shows /admin, and the header link, to admins', async () => {
     visit('/admin', ADMIN)
-    expect(pageTitle()).toBe('Admin')
+    expect(await pageTitle()).toBe('Admin')
     expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute(
       'href',
       '/admin',
@@ -306,7 +307,7 @@ describe('pages that need an account', () => {
     expect(screen.getByText('No reports.')).toBeVisible()
   })
 
-  it('has no Admin link for everyone else', () => {
+  it('has no Admin link for everyone else', async () => {
     visit('/', LOGGED_IN)
     expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull()
   })
@@ -342,9 +343,9 @@ describe('pages that need an account', () => {
     expect(await screen.findByText('Nothing yet')).toBeVisible()
   })
 
-  it('welcomes you back by first name', () => {
+  it('welcomes you back by first name', async () => {
     visit('/', LOGGED_IN)
-    expect(pageTitle()).toBe('Welcome back, Jordan')
+    expect(await pageTitle()).toBe('Welcome back, Jordan')
   })
 
   describe('Recommended and Trending', () => {
@@ -453,45 +454,45 @@ describe('pages that need an account', () => {
     })
   })
 
-  it('sends logged-in people away from Log in and Sign up', () => {
+  it('sends logged-in people away from Log in and Sign up', async () => {
     visit('/login', LOGGED_IN)
-    expect(pageTitle()).toBe('Welcome back, Jordan')
+    expect(await pageTitle()).toBe('Welcome back, Jordan')
   })
 })
 
 describe('onboarding', () => {
-  it('comes first for people who have not finished it', () => {
+  it('comes first for people who have not finished it', async () => {
     visit('/', NOT_ONBOARDED)
-    expect(pageTitle()).toBe('Welcome aboard')
+    expect(await pageTitle()).toBe('Welcome aboard')
   })
 
-  it('also comes first on public pages', () => {
+  it('also comes first on public pages', async () => {
     visit('/explore', NOT_ONBOARDED)
-    expect(pageTitle()).toBe('Welcome aboard')
+    expect(await pageTitle()).toBe('Welcome aboard')
   })
 
-  it('is skipped once finished', () => {
+  it('is skipped once finished', async () => {
     visit('/onboarding', LOGGED_IN)
-    expect(pageTitle()).toBe('Welcome back, Jordan')
+    expect(await pageTitle()).toBe('Welcome back, Jordan')
   })
 })
 
 describe('header', () => {
-  it('shows Log in and Sign up, not account pages, when logged out', () => {
+  it('shows Log in and Sign up, not account pages, when logged out', async () => {
     visit('/explore')
     expect(screen.getByRole('link', { name: 'Log in' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Sign up' })).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Messages' })).toBeNull()
   })
 
-  it('shows account pages and your avatar when logged in', () => {
+  it('shows account pages and your avatar when logged in', async () => {
     visit('/explore', LOGGED_IN)
     expect(screen.getByRole('link', { name: 'Messages' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Your profile' })).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Log in' })).toBeNull()
   })
 
-  it('only marks Feed as current on the home page', () => {
+  it('only marks Feed as current on the home page', async () => {
     visit('/explore')
     expect(screen.getByRole('link', { name: 'Explore' })).toHaveAttribute(
       'aria-current',
@@ -502,7 +503,7 @@ describe('header', () => {
     )
   })
 
-  it('hides the nav on login and signup screens', () => {
+  it('hides the nav on login and signup screens', async () => {
     visit('/login')
     expect(screen.queryByRole('link', { name: 'Explore' })).toBeNull()
   })
