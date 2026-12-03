@@ -1,5 +1,5 @@
--- 0016: Rate limits against spam, and indexes for the lookups the site
--- and the database's own cleanup run most.
+-- 0016: Rate limits against spam, indexes for the lookups the site and
+-- the database's own cleanup run most, and deleting your own account.
 
 -- ── Rate limits ─────────────────────────────────────────────────────────
 -- Before a row is added: if the person adding it already added `most` in
@@ -87,6 +87,33 @@ create index reports_event_idx on public.reports (event_id);
 create index reports_person_idx on public.reports (person_id);
 create index reports_message_idx on public.reports (message_id);
 create index reports_handled_by_idx on public.reports (handled_by);
+
+-- ── Deleting your account ───────────────────────────────────────────────
+-- Settings → Delete account. Deletes the person asking: their account,
+-- and with it (the tables point at it) their profile, RSVPs, saves,
+-- friendships, chat memberships, messages, votes, notifications, blocks
+-- and reports. Events they posted that were never published go too;
+-- published ones stay, with no poster. (The site removes their photo
+-- first, through storage.)
+create function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  me uuid := (select auth.uid());
+begin
+  if me is null then
+    raise exception 'Log in first.' using errcode = '42501';
+  end if;
+  delete from public.events where submitted_by = me and status <> 'published';
+  delete from auth.users where id = me;
+end;
+$$;
+
+revoke execute on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
 
 -- ── Log ─────────────────────────────────────────────────────────────────
 insert into public.schema_migrations (version, name)

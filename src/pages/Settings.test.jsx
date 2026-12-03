@@ -2,13 +2,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { deleteMyAccount } from '../lib/auth'
 import { fetchMyBlocks, unblockPerson } from '../lib/blocks'
 import { updateMyProfile, uploadAvatar, isUsernameTaken } from '../lib/profiles'
 import { AuthContext } from '../lib/useAuth'
 import Settings from './Settings'
 
 vi.mock('../lib/supabase', () => ({ supabase: {} }))
-vi.mock('../lib/auth', () => ({ logOut: vi.fn() }))
+vi.mock('../lib/auth', () => ({
+  logOut: vi.fn(),
+  deleteMyAccount: vi.fn(() => Promise.resolve()),
+}))
 vi.mock('../lib/blocks', () => ({
   fetchMyBlocks: vi.fn(),
   blockPerson: vi.fn(),
@@ -149,5 +153,33 @@ describe('Blocked people', () => {
     await waitFor(() =>
       expect(unblockPerson).toHaveBeenCalledWith('user-1', 'dev'),
     )
+  })
+})
+
+describe('Delete account', () => {
+  it('only deletes once you type your username', async () => {
+    renderSettings()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete account' }))
+    const confirm = screen.getByRole('button', { name: 'Delete my account' })
+    expect(confirm).toBeDisabled()
+    type('Type your username (jordan) to confirm', 'jordn')
+    expect(confirm).toBeDisabled()
+    type('Type your username (jordan) to confirm', 'Jordan ')
+    expect(confirm).toBeEnabled()
+    fireEvent.click(confirm)
+    await waitFor(() => expect(deleteMyAccount).toHaveBeenCalled())
+  })
+
+  it('says so when it doesn’t work', async () => {
+    deleteMyAccount.mockRejectedValueOnce(
+      new Error('Your account wasn’t deleted. Try again.'),
+    )
+    renderSettings()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete account' }))
+    type('Type your username (jordan) to confirm', 'jordan')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
+    expect(
+      await screen.findByText('Your account wasn’t deleted. Try again.'),
+    ).toBeVisible()
   })
 })

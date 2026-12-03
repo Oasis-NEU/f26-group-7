@@ -1,4 +1,5 @@
 import Logo from '../components/Logo'
+import Footer from '../components/Footer'
 import { PageSlot, SkipLink } from '../components/PageFrame'
 import TStripe from '../components/TStripe'
 
@@ -15,6 +16,7 @@ export default function AuthLayout() {
         </div>
       </header>
       <PageSlot />
+      <Footer />
     </>
   )
 }

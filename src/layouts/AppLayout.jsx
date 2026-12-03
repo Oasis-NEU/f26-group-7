@@ -1,4 +1,5 @@
 import Header from '../components/Header'
+import Footer from '../components/Footer'
 import { PageSlot, SkipLink } from '../components/PageFrame'
 import TStripe from '../components/TStripe'
 
@@ -11,6 +12,7 @@ export default function AppLayout() {
       <TStripe />
       <Header />
       <PageSlot />
+      <Footer />
     </>
   )
 }

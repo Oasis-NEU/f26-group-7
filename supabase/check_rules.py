@@ -545,6 +545,26 @@ check("The 21st message in a minute is refused", len(sent) <= 20 and slowed is n
 check("...with a friendly reason", slowed is not None and "Slow down" in str(slowed))
 admin.table("messages").delete().in_("id", sent).execute()
 
+print("Deleting your account")
+import secrets  # noqa: E402
+
+check("A logged-out visitor can't delete anything", refused(lambda: visitor.rpc("delete_my_account").execute()))
+throwaway = {"email": f"rule-check-{secrets.token_hex(4)}@example.com", "password": secrets.token_urlsafe(18)}
+made = admin.auth.admin.create_user({**throwaway, "email_confirm": True}).user
+admin.table("profiles").update({"username": f"rule_check_{secrets.token_hex(3)}", "onboarded_at": now.isoformat()}).eq("id", made.id).execute()
+gone_soon = create_client(URL, PUBLIC_KEY)
+gone_soon.auth.sign_in_with_password(throwaway)
+gone_soon.table("saves").insert({"user_id": made.id, "event_id": published["id"]}).execute()
+gone_soon.table("friendships").insert({"requester_id": made.id, "addressee_id": ID["cleo"]}).execute()
+gone_soon.rpc("delete_my_account").execute()
+check("Deleting your account deletes it", all(u.id != made.id for u in admin.auth.admin.list_users()))
+check("...and your profile, saves and requests", all(
+    admin.table(table).select("*").eq(column, made.id).execute().data == []
+    for table, column in (("profiles", "id"), ("saves", "user_id"), ("friendships", "requester_id"))
+))
+check("...and leaves everyone else alone", len(admin.table("profiles").select("id").in_("id", list(ID.values())).execute().data) == len(ID))
+admin.table("notifications").delete().eq("user_id", ID["cleo"]).is_("actor_id", "null").eq("kind", "friend_request").execute()
+
 failed = results.count(False)
 print(f"\n{len(results) - failed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

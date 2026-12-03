@@ -21,6 +21,7 @@ const Login = lazy(() => import('./pages/Login'))
 const Messages = lazy(() => import('./pages/Messages'))
 const Notifications = lazy(() => import('./pages/Notifications'))
 const Onboarding = lazy(() => import('./pages/Onboarding'))
+const Privacy = lazy(() => import('./pages/Privacy'))
 const Profile = lazy(() => import('./pages/Profile'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Signup = lazy(() => import('./pages/Signup'))
@@ -42,6 +43,7 @@ export default function App() {
           <Route path="events/:id" element={<EventDetail />} />
           <Route path="u/:username" element={<UserProfile />} />
           <Route path="styleguide" element={<Styleguide />} />
+          <Route path="privacy" element={<Privacy />} />
 
           {/* These need an account. */}
           <Route element={<RequireAuth />}>

@@ -231,6 +231,7 @@ describe('pages anyone can see', () => {
     ['/welcome', 'Find the small stuff'],
     ['/login', 'Log in'],
     ['/signup', 'Sign up'],
+    ['/privacy', 'Privacy and sources'],
   ])('shows the right page at %s', async (path, title) => {
     visit(path)
     expect(await pageTitle()).toBe(title)
@@ -505,6 +506,17 @@ describe('header', () => {
     )
   })
 
+  it('links to Privacy from the footer of every page', async () => {
+    visit('/explore')
+    expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute(
+      'href',
+      '/privacy',
+    )
+    expect(
+      screen.getByRole('link', { name: 'Where events come from' }),
+    ).toHaveAttribute('href', '/privacy#sources')
+  })
+
   it('hides the nav on login and signup screens', async () => {
     visit('/login')
     expect(screen.queryByRole('link', { name: 'Explore' })).toBeNull()
@@ -523,6 +535,7 @@ describe('accessibility', () => {
     ['/login', LOGGED_OUT],
     ['/signup', LOGGED_OUT],
     ['/no-such-page', LOGGED_OUT],
+    ['/privacy', LOGGED_OUT],
     ['/', LOGGED_IN],
     ['/messages', LOGGED_IN],
     ['/friends', LOGGED_IN],

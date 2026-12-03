@@ -1,3 +1,4 @@
+import { removeAvatar } from './profiles'
 import { supabase } from './supabase'
 
 // Supabase's error messages are written for developers. These are the
@@ -44,4 +45,20 @@ export async function logIn({ email, password }) {
 export async function logOut() {
   const { error } = await supabase.auth.signOut()
   if (error) throw new Error(authErrorMessage(error))
+}
+
+// Deletes your account and everything that's yours (migration 0016), then
+// logs this browser out. Your photo goes first, from storage (the database
+// can't reach it).
+export async function deleteMyAccount() {
+  const { data } = await supabase.auth.getUser()
+  const userId = data?.user?.id
+  if (userId) {
+    // No photo is fine; it's the account that matters.
+    await removeAvatar(userId).catch(() => {})
+  }
+  const { error } = await supabase.rpc('delete_my_account')
+  if (error) throw new Error('Your account wasn’t deleted. Try again.')
+  // The account's gone, so only this browser's copy of the login remains.
+  await supabase.auth.signOut({ scope: 'local' })
 }
