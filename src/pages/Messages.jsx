@@ -14,7 +14,8 @@ export default function Messages() {
     <main className="mx-auto max-w-content px-4 py-10 md:px-10">
       <div className="grid gap-10 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <div className={chatId ? 'hidden lg:block' : ''}>
-          <h1 className="text-display font-extrabold">Messages</h1>
+          {/* Smaller than other pages' titles: it shares the width with a chat. */}
+          <h1 className="text-4xl font-extrabold">Messages</h1>
           <div className="mt-4 mb-6">
             <NewChat />
           </div>
