@@ -1,0 +1,271 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { dayLabel, formatTime, shortDate } from '../../lib/dates'
+import { MAX_MESSAGE, messagesByDay } from '../../lib/messages'
+import { useAuth } from '../../lib/useAuth'
+import { useMyCircle } from '../../lib/useFriends'
+import {
+  useAddToGroup,
+  useChat,
+  useLeaveGroup,
+  useMarkRead,
+  useMessages,
+  useSend,
+} from '../../lib/useMessages'
+import Avatar from '../ui/Avatar'
+import { Button } from '../ui/Button'
+import FormError from '../ui/FormError'
+import Modal from '../ui/Modal'
+import EventCard from './EventCard'
+
+const nameOf = (person) => person.displayName || person.username
+
+function Message({ message, sender, mine, showName }) {
+  return (
+    <li className={`flex gap-2 ${mine ? 'justify-end' : ''}`}>
+      {!mine && (
+        <Avatar
+          name={sender ? nameOf(sender) : '?'}
+          src={sender?.avatarUrl}
+          size="sm"
+        />
+      )}
+      <div className={`grid max-w-[80%] ${mine ? 'justify-items-end' : ''}`}>
+        {showName && !mine && (
+          <span className="text-xs font-bold">
+            {sender ? nameOf(sender) : 'Someone who left'}
+          </span>
+        )}
+        <div
+          className={`border-2 border-ink px-3 py-2 ${mine ? 'bg-ink text-on-ink' : ''}`}
+        >
+          <p className="break-words whitespace-pre-wrap">{message.body}</p>
+          {message.eventId !== null && <EventCard event={message.event} />}
+        </div>
+        <span className="mt-0.5 text-xs text-muted">
+          {formatTime(message.createdAt)}
+        </span>
+      </div>
+    </li>
+  )
+}
+
+function Composer({ chatId }) {
+  const send = useSend(chatId)
+  const [body, setBody] = useState('')
+  const form = useRef(null)
+
+  function submit(event) {
+    event.preventDefault()
+    if (!body.trim() || send.isPending) return
+    send.mutate({ body }, { onSuccess: () => setBody('') })
+  }
+
+  return (
+    <form ref={form} onSubmit={submit} className="mt-4 grid gap-2">
+      <label className="sr-only" htmlFor="message-body">
+        Message
+      </label>
+      <div className="flex items-end gap-2">
+        <textarea
+          id="message-body"
+          rows={2}
+          maxLength={MAX_MESSAGE}
+          value={body}
+          placeholder="Write a message"
+          onChange={(event) => setBody(event.target.value)}
+          onKeyDown={(event) => {
+            // Enter sends; Shift+Enter starts a new line.
+            if (event.key === 'Enter' && !event.shiftKey) {
+              event.preventDefault()
+              form.current.requestSubmit()
+            }
+          }}
+          className="min-h-12 flex-1 resize-y border-2 border-ink bg-transparent px-3 py-2"
+        />
+        <Button type="submit" disabled={!body.trim() || send.isPending}>
+          Send
+        </Button>
+      </div>
+      <FormError>{send.error && 'That didn’t send. Try again.'}</FormError>
+    </form>
+  )
+}
+
+// Add one of your friends who isn't in the group yet.
+function AddPeople({ chat, onDone }) {
+  const circle = useMyCircle()
+  const add = useAddToGroup(chat.id)
+  const inChat = new Set(chat.members.map((person) => person.id))
+  const choices = (circle.data?.friends ?? []).filter((f) => !inChat.has(f.id))
+
+  if (choices.length === 0) {
+    return <p>All your friends are already here.</p>
+  }
+  return (
+    <>
+      <ul className="grid gap-1">
+        {choices.map((friend) => (
+          <li key={friend.id}>
+            <button
+              type="button"
+              disabled={add.isPending}
+              onClick={() => add.mutate(friend.id, { onSuccess: onDone })}
+              className="flex w-full items-center gap-3 px-2 py-2 text-left font-bold hover:bg-rule-light"
+            >
+              <Avatar name={nameOf(friend)} src={friend.avatarUrl} size="sm" />
+              Add {nameOf(friend)}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <FormError>{add.error?.message}</FormError>
+    </>
+  )
+}
+
+function GroupActions({ chat }) {
+  const navigate = useNavigate()
+  const leave = useLeaveGroup(chat.id)
+  const [open, setOpen] = useState(null) // 'add', 'leave' or null
+  const close = () => setOpen(null)
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button
+        variant="outline"
+        className="px-3 py-1.5 text-sm"
+        onClick={() => setOpen('add')}
+      >
+        Add people
+      </Button>
+      <Button
+        variant="outline"
+        className="px-3 py-1.5 text-sm"
+        onClick={() => setOpen('leave')}
+      >
+        Leave group
+      </Button>
+      <Modal open={open === 'add'} onClose={close} title="Add people">
+        {open === 'add' && <AddPeople chat={chat} onDone={close} />}
+      </Modal>
+      <Modal open={open === 'leave'} onClose={close} title="Leave this group?">
+        <p>
+          You’ll stop getting its messages. A friend in it can add you back.
+        </p>
+        <div className="mt-5 flex gap-2">
+          <Button
+            disabled={leave.isPending}
+            onClick={() =>
+              leave.mutate(undefined, {
+                onSuccess: () => navigate('/messages'),
+              })
+            }
+          >
+            Leave group
+          </Button>
+          <Button variant="outline" onClick={close}>
+            Stay
+          </Button>
+        </div>
+      </Modal>
+    </div>
+  )
+}
+
+// One chat: who's in it, its messages by day, and a box to write in. New
+// messages appear as they arrive, and the chat is marked read while open.
+export default function ChatView({ chatId }) {
+  const { user } = useAuth()
+  const chat = useChat(chatId)
+  const messages = useMessages(chatId)
+  const end = useRef(null)
+  const latest = messages.data?.at(-1)?.id
+  useMarkRead(chat.data ? chatId : null, latest)
+
+  // Keep the newest message in view.
+  useEffect(() => {
+    end.current?.scrollIntoView?.({ block: 'end' })
+  }, [latest])
+
+  if (chat.isPending) return <p>Loading the chat…</p>
+  if (chat.isError) return <p>This chat didn’t load. Try refreshing.</p>
+  if (!chat.data) {
+    return (
+      <div className="grid justify-items-start gap-3">
+        <h2 className="text-title font-bold">This chat isn’t available</h2>
+        <p>It may not exist, or you’re not in it.</p>
+        <Link to="/messages" className="font-bold underline">
+          Back to your chats
+        </Link>
+      </div>
+    )
+  }
+
+  const { kind, title, members } = chat.data
+  const others = members.filter((person) => person.id !== user.id)
+  const name =
+    kind === 'group' ? title : others[0] ? nameOf(others[0]) : 'Just you'
+  const byId = new Map(members.map((person) => [person.id, person]))
+
+  return (
+    <section aria-label={`Chat: ${name}`} className="grid gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-ink pb-3">
+        <div className="min-w-0">
+          <Link
+            to="/messages"
+            className="text-sm font-bold underline lg:hidden"
+          >
+            ← All chats
+          </Link>
+          <h2 className="text-title font-extrabold">
+            {kind === 'direct' && others[0] ? (
+              <Link to={`/u/${others[0].username}`} className="hover:underline">
+                {name}
+              </Link>
+            ) : (
+              name
+            )}
+          </h2>
+          {kind === 'group' && (
+            <p className="text-sm">
+              You, {others.map(nameOf).join(', ') || 'and nobody else yet'}
+            </p>
+          )}
+        </div>
+        {kind === 'group' && <GroupActions chat={chat.data} />}
+      </div>
+
+      {messages.isPending && <p>Loading messages…</p>}
+      {messages.isError && <p>Messages didn’t load. Try refreshing.</p>}
+      {messages.data?.length === 0 && (
+        <p className="text-[15px]">No messages yet. Say hi.</p>
+      )}
+      {messages.data && messages.data.length > 0 && (
+        <div className="grid max-h-[60vh] gap-6 overflow-y-auto pr-1">
+          {messagesByDay(messages.data).map((day) => (
+            <section key={day.date.toDateString()} className="grid gap-3">
+              <h3 className="text-center text-xs font-bold text-muted">
+                {dayLabel(day.date)}, {shortDate(day.date)}
+              </h3>
+              <ul className="grid gap-3">
+                {day.messages.map((message) => (
+                  <Message
+                    key={message.id}
+                    message={message}
+                    sender={byId.get(message.senderId)}
+                    mine={message.senderId === user.id}
+                    showName={kind === 'group'}
+                  />
+                ))}
+              </ul>
+            </section>
+          ))}
+          <div ref={end} />
+        </div>
+      )}
+
+      <Composer chatId={chatId} />
+    </section>
+  )
+}

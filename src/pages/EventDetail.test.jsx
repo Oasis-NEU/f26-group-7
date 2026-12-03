@@ -7,6 +7,8 @@ import EventDetail from './EventDetail'
 
 vi.mock('../lib/supabase', () => ({ supabase: {} }))
 vi.mock('../lib/events', () => ({
+  EVENT_COLUMNS: 'id',
+  toEvent: (row) => row,
   fetchEvent: vi.fn(),
   watchEvents: () => () => {},
 }))
