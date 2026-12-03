@@ -140,6 +140,13 @@ export default function EventDetail() {
         {event.title}
       </h1>
       {event.change && <AlertChip change={event.change} />}
+      {event.status !== 'published' && (
+        <p className="mt-4 inline-block border-2 border-dashed border-ink px-3 py-1.5 font-bold">
+          {event.status === 'rejected'
+            ? 'Not approved. Only you can see this.'
+            : 'Waiting for approval. Only you can see this for now.'}
+        </p>
+      )}
       {over && !off && (
         <p className="mt-4 text-lg font-bold">This event is over.</p>
       )}

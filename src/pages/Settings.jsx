@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { NOTIFICATION_KINDS, isOn } from '../lib/notifications'
+import Checkbox from '../components/ui/Checkbox'
 import NarrowPage from '../components/NarrowPage'
 import NichePicker from '../components/NichePicker'
 import Avatar from '../components/ui/Avatar'
@@ -123,6 +125,7 @@ export default function Settings() {
   const [niches, setNiches] = useState(profile?.favoriteNiches ?? [])
   const [homeStop, setHomeStop] = useState(profile?.homeStop ?? '')
   const [privacy, setPrivacy] = useState(profile?.privacy ?? 'friends')
+  const [prefs, setPrefs] = useState(profile?.notificationPrefs ?? {})
 
   const [problems, setProblems] = useState({})
   const [formError, setFormError] = useState(null)
@@ -176,6 +179,7 @@ export default function Settings() {
         homeStop,
         homeNeighborhood: findStop(homeStop)?.area ?? null,
         privacy,
+        notificationPrefs: prefs,
       })
       await refreshProfile()
       setSaved(true)
@@ -266,6 +270,22 @@ export default function Settings() {
             value={privacy}
             onChange={(event) => edit(setPrivacy)(event.target.value)}
           />
+        </Section>
+
+        <Section title="Notifications">
+          <fieldset className="grid gap-3">
+            <legend className="mb-1 text-[15px]">Tell me about:</legend>
+            {NOTIFICATION_KINDS.map(({ kind, label }) => (
+              <Checkbox
+                key={kind}
+                label={label}
+                checked={isOn(prefs, kind)}
+                onChange={(event) =>
+                  edit(setPrefs)({ ...prefs, [kind]: event.target.checked })
+                }
+              />
+            ))}
+          </fieldset>
         </Section>
 
         <div className="grid gap-4">

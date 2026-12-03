@@ -38,6 +38,18 @@ vi.mock('../lib/plans', async (importOriginal) => ({
   fetchPolls: vi.fn(() => Promise.resolve(new Map())),
   watchPolls: vi.fn(() => () => {}),
 }))
+// Fake notifications and posts: none, and no live connection.
+vi.mock('../lib/notifications', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchNotifications: vi.fn(() => Promise.resolve([])),
+  fetchUnreadNotifications: vi.fn(() => Promise.resolve(0)),
+  markAllNotificationsRead: vi.fn(() => Promise.resolve()),
+  watchNotifications: () => () => {},
+}))
+vi.mock('../lib/submit', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchMyPosts: vi.fn(() => Promise.resolve([])),
+}))
 vi.mock('../lib/messages', async (importOriginal) => ({
   ...(await importOriginal()),
   fetchInbox: vi.fn(),
@@ -187,7 +199,10 @@ describe('a chat', () => {
     expect(
       screen.getByText('This event isn’t available any more.'),
     ).toBeVisible()
-    await waitFor(() => expect(markRead).toHaveBeenCalledWith(1, 'me'))
+    // Read up to the newest message's own time.
+    await waitFor(() =>
+      expect(markRead).toHaveBeenCalledWith(1, 'me', expect.any(Date)),
+    )
   })
 
   it('sends with Enter, and keeps Shift+Enter for new lines', async () => {

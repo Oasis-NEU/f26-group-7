@@ -52,6 +52,7 @@ async function listener(name, key) {
   }
   const heard = []
   const votes = []
+  const notes = []
   await new Promise((resolve, reject) => {
     client
       .channel(`live-check-${name}`)
@@ -65,6 +66,11 @@ async function listener(name, key) {
         { event: '*', schema: 'public', table: 'poll_votes' },
         (change) => votes.push(change.new),
       )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'notifications' },
+        (change) => notes.push(change.new),
+      )
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') resolve()
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
@@ -72,7 +78,7 @@ async function listener(name, key) {
         }
       })
   })
-  return { client, heard, votes }
+  return { client, heard, votes, notes }
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -169,6 +175,38 @@ await admin
   .update({ option_id: before.option_id })
   .eq('poll_id', poll)
   .eq('user_id', people.dev.id)
+// Dev sends Ana a friend request, which notifies her (and no one else).
+await dev2
+  .from('friendships')
+  .insert({ requester_id: people.dev.id, addressee_id: people.ana.id })
+
+await sleep(5000)
+
+console.log('Live notifications')
+check(
+  'Ana hears her new notification',
+  ana.notes.some(
+    (n) => n.kind === 'friend_request' && n.actor_id === people.dev.id,
+  ),
+)
+check('Cleo hears nothing', cleo.notes.length === 0)
+check('Dev (who sent it) hears nothing', dev.notes.length === 0)
+check(
+  'A logged-out visitor gets no notification details',
+  visitor.notes.every((n) => !n.kind && !n.user_id),
+)
+
+await admin
+  .from('friendships')
+  .delete()
+  .eq('requester_id', people.dev.id)
+  .eq('addressee_id', people.ana.id)
+await admin
+  .from('notifications')
+  .delete()
+  .eq('kind', 'friend_request')
+  .eq('actor_id', people.dev.id)
+
 for (const { client } of [ana, dev, cleo, visitor]) {
   await client.removeAllChannels()
 }

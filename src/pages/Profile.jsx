@@ -7,6 +7,10 @@ import FormError from '../components/ui/FormError'
 import { logOut } from '../lib/auth'
 import { useAuth } from '../lib/useAuth'
 import { useMyCircle } from '../lib/useFriends'
+import { useMyPosts } from '../lib/useNotifications'
+import { postStatus } from '../lib/submit'
+import { shortDate } from '../lib/dates'
+import { Link } from 'react-router'
 import { useMyUpcoming } from '../lib/useMyEvents'
 
 // Going, Interested and Saved, each only when it has something in it.
@@ -44,6 +48,35 @@ function UpcomingEvents() {
         </section>
       ))}
     </div>
+  )
+}
+
+// The events you've posted, with where each stands. Nothing when none.
+function MyPosts() {
+  const posts = useMyPosts()
+  if (!posts.data?.length) return null
+  return (
+    <section className="mt-12 border-t-2 border-ink pt-6">
+      <h2 className="mb-5 text-title font-extrabold">Events you posted</h2>
+      <ul>
+        {posts.data.map((post) => (
+          <li
+            key={post.id}
+            className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-rule-light py-3 first:border-t-0"
+          >
+            <Link
+              to={`/events/${post.id}`}
+              className="font-bold hover:underline"
+            >
+              {post.title}
+            </Link>
+            <span className="text-[15px]">
+              {shortDate(post.start)} · {postStatus(post.status)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -118,6 +151,8 @@ export default function Profile() {
         <h2 className="mb-5 text-title font-extrabold">Your upcoming events</h2>
         <UpcomingEvents />
       </section>
+
+      <MyPosts />
     </main>
   )
 }

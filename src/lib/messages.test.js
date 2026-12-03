@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import { chatName, messagesByDay, preview, toChat, toMessage } from './messages'
+import {
+  chatName,
+  messagesByDay,
+  preview,
+  readUpTo,
+  toChat,
+  toMessage,
+} from './messages'
 
 vi.mock('./supabase', () => ({ supabase: {} }))
 
@@ -112,5 +119,19 @@ describe('toMessage', () => {
       created_at: '2026-12-02T20:00:00Z',
     })
     expect(plain.eventId).toBeNull()
+  })
+})
+
+describe('readUpTo', () => {
+  const now = new Date('2026-12-03T17:00:00.000Z')
+
+  it('is now, normally', () => {
+    expect(readUpTo(new Date('2026-12-03T16:59:00Z'), now)).toBe(now)
+    expect(readUpTo(null, now)).toBe(now)
+  })
+
+  it('is the newest message, when the database clock put it a little ahead', () => {
+    const ahead = new Date('2026-12-03T17:00:00.050Z')
+    expect(readUpTo(ahead, now)).toBe(ahead)
   })
 })

@@ -14,6 +14,8 @@ export function toProfile(row) {
     homeStop: row.home_stop,
     homeNeighborhood: row.home_neighborhood,
     privacy: row.privacy,
+    // Which notifications you want (see notifications.js). Yours only.
+    notificationPrefs: row.notification_prefs ?? {},
     role: row.role,
     onboardedAt: row.onboarded_at ? new Date(row.onboarded_at) : null,
   }
@@ -30,6 +32,7 @@ const EDITABLE = {
   homeNeighborhood: 'home_neighborhood',
   favoriteNiches: 'favorite_niches',
   privacy: 'privacy',
+  notificationPrefs: 'notification_prefs',
   onboardedAt: 'onboarded_at',
 }
 

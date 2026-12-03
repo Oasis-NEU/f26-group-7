@@ -145,7 +145,21 @@ def make_chats(client, saved, upcoming):
     ).execute()
     print(f"2 chats with {len(messages)} messages")
     plan, poll = make_plan(client, ids, upcoming)
+    make_notifications(client, ids, group, upcoming)
     return {"direct": direct, "group": group, "plan": plan, "poll": poll}
+
+
+def make_notifications(client, ids, group, upcoming):
+    """A few notifications for Ana, so her bell has something in it."""
+    now = datetime.now(timezone.utc)
+    rows = [
+        {"user_id": ids["ana"], "kind": "friend_accepted", "actor_id": ids["ben"], "created_at": (now - timedelta(days=2)).isoformat()},
+        {"user_id": ids["ana"], "kind": "added_to_chat", "actor_id": ids["ben"], "conversation_id": group, "detail": "group", "created_at": (now - timedelta(hours=3)).isoformat()},
+    ]
+    if upcoming:
+        rows.append({"user_id": ids["ana"], "kind": "reminder", "event_id": upcoming[0]["id"], "detail": "24h", "created_at": (now - timedelta(hours=1)).isoformat()})
+    client.table("notifications").insert(rows).execute()
+    print(f"{len(rows)} notifications for Ana")
 
 
 def make_plan(client, ids, upcoming):
