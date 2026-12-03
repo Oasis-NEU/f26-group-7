@@ -2,23 +2,25 @@
 
 Espial is a React app for finding small events around Fenway and downtown Boston. The Home page searches events in Supabase (words, dates, niches, walking distance and price), groups them into a timetable, pins them on a map with the T lines, and refreshes when event rows change.
 
-## Local setup
+## Set up from scratch
 
-Requirements: Node.js and npm.
+You need Node.js 20 or newer, Python 3.13, and a [Supabase](https://supabase.com) project (or an invite to the team's).
 
-```bash
-npm install
-npm run dev
-```
+1. **Install the site:** `npm install`.
+2. **Site keys:** create `.env` in the repo root with the project's URL and its public (anon) key, from Supabase → Project Settings → API:
 
-Create a local `.env` file with the Supabase values used by the app:
+   ```env
+   VITE_SUPABASE_URL=your-project-url
+   VITE_SUPABASE_ANON_KEY=your-anon-key
+   ```
 
-```env
-VITE_SUPABASE_URL=your-project-url
-VITE_SUPABASE_ANON_KEY=your-anon-key
-```
+   The public key is meant for browsers; the security rules decide what it can do.
+3. **The database** (skip on the team's project, which is already set up): in Supabase's SQL Editor, run every file in `supabase/migrations/` in order, `0001` to the newest, then `supabase/seed.sql` for sample events. `select * from schema_migrations` shows what's been run. See [supabase/README.md](supabase/README.md).
+4. **Run it:** `npm run dev`, then open the address it prints.
+5. **The engine** (optional, for real events): see [engine/README.md](engine/README.md). It needs Python, its own `engine/.env` with the **secret** key, and can run by itself twice a day.
+6. **Sample people** (optional, for trying friends, chats and `/admin`): `engine/.venv/bin/python supabase/sample_people.py`. Sample Dev is an admin.
 
-`.env` files are ignored by Git and must never be committed or pushed. Restart the Vite server after changing environment variables.
+`.env` files are ignored by Git and must never be committed or pushed. The secret key only ever goes in `engine/.env`. Restart `npm run dev` after changing `.env`.
 
 ## Available commands
 
@@ -32,6 +34,14 @@ npm run check     # Run tests, lint, and build
 npm run fetch-lines  # Re-download the T line shapes (only if the MBTA changes a route)
 ```
 
+## Before a pull request
+
+1. `npm run check`: about 400 tests (including an accessibility check of every page with [axe](https://github.com/dequelabs/axe-core)), lint, and a build.
+2. `engine/.venv/bin/pytest engine` if you changed the engine.
+3. If you changed the database: run the new migration, then `engine/.venv/bin/python supabase/check_rules.py` (every security rule, against the real database, signed in as the sample people) and `node supabase/check_live.js` (live updates only reach the right people).
+4. `npm audit` should find nothing; `npm audit fix` (without `--force`) fixes most things.
+5. Try the change in the browser, with the keyboard as well as the mouse.
+
 ## Current routes
 
 Anyone can see:
@@ -41,6 +51,7 @@ Anyone can see:
 - `/events/:id` - one event: details, directions, calendar, sharing, and Going / Interested / Save when logged in, with the friends who are going, "Make a plan" (a plan chat with friends) and "Share in a chat". Logged in, you can report it.
 - `/u/:username` - someone's public profile, a friend button, and the events they're going to when their privacy lets you see them. Logged in, you can report or block them.
 - `/welcome`, `/login`, `/signup` - what Espial is, and email-and-password accounts
+- `/privacy` - what Espial keeps, who sees it, other services, deleting your account, where events come from, and credits (linked from every page's footer)
 - `/styleguide` - every color, component and form control
 
 Need an account (logged-out visitors are sent to `/login`, then back):
@@ -51,12 +62,32 @@ Need an account (logged-out visitors are sent to `/login`, then back):
 - `/notifications` - friend requests and acceptances, invites to groups and plans, changes to events you're into, friends going to them, reminders (24 and 2 hours before events you're going to) and news about events you posted. The bell in the header counts unread ones; Settings switches kinds off.
 - `/events/new` - post an event you're hosting. It stays private until an admin approves it (see `supabase/README.md`), and your profile lists your posts and where they stand.
 - `/messages`, `/messages/:id` - one-to-one chats, groups and plans with your friends: live, with unread counts (also next to Messages in the header), events shared from their pages, and polls in groups and plans (one vote each). In a plan, everyone answers In, Maybe or Out.
-- `/settings` - edit your profile, photo, preferences and privacy, see who you've blocked (and unblock them); log out
+- `/settings` - edit your profile, photo, preferences and privacy, see who you've blocked (and unblock them); log out, or delete your account and everything that's yours
 - `/admin` - admins only (anyone else gets "not found", and the database gives them nothing): approve or turn down posted events, the engine's health (each source's latest run, warning when one failed or hasn't run in over a day), and reports to dismiss or act on. The header shows Admin to admins.
 
-**Privacy.** Your RSVPs (Going and Interested) are shown to the people your privacy setting allows: everyone logged in, your friends (the default), or only you. Saved events and friend lists are always private, and only a chat's members can read or post in it (between friends only). The database enforces this (migrations 0010 to 0015), and `supabase/check_rules.py` checks it.
+**Privacy.** Your RSVPs (Going and Interested) are shown to the people your privacy setting allows: everyone logged in, your friends (the default), or only you. Saved events and friend lists are always private, and only a chat's members can read or post in it (between friends only). The database enforces this (migrations 0010 to 0016), and `supabase/check_rules.py` checks it.
+
+**Limits.** To stop spam, the database refuses more than 20 messages a minute, 30 friend requests a day, 20 reports a day or 5 posted events a day from one person, with a "Slow down" message (migration 0016).
 
 **Safety.** Anyone logged in can report an event, a person or a message (from its Report link); only admins see reports, and the person reported isn't told. Blocking someone ends your friendship, stops requests and one-to-one messages either way, hides your RSVPs from them whatever your setting, and hides you from each other's search and suggestions. They aren't told, and unblocking doesn't make you friends again.
+
+## How the code is organized
+
+```
+src/
+  pages/        one file per page (most load only when first visited)
+  components/   pieces of pages; ui/ holds the shared buttons, fields, dialogs
+  layouts/      the frames around pages (header, footer, skip link, crash catcher)
+  lib/          talking to Supabase (events.js, friends.js, messages.js...),
+                the hooks pages use (use*.js), and pure logic with its tests
+  data/         the saved T line shapes
+  test/         test setup and the accessibility helper
+shared/         niches and T stops, read by both the site and the engine
+supabase/       migrations, seed data, sample people, rule checks
+engine/         the Python program that fetches events
+```
+
+A page asks a hook (`src/lib/use*.js`) for data; the hook calls a function in `src/lib/` that talks to Supabase, and TanStack Query caches it. Supabase's security rules decide what each person may read or change, so the browser is never trusted. If a page crashes, `src/components/ErrorBoundary.jsx` shows "Something went wrong" instead of a blank page. Errors shown to people go through `errorText()` (`src/lib/errors.js`), which keeps database wording out of sight.
 
 Who's logged in comes from `useAuth()` in `src/lib/useAuth.js`; the route guards are in `src/components/Guards.jsx`. Data that changes (searches, an event, your RSVPs) loads through TanStack Query; the hooks are in `src/lib/useEventSearch.js`, `src/lib/useEvent.js` and `src/lib/useMyEvents.js`. The filters are read from and written to the address in `src/lib/filters.js`, and searches run in the database through `search_events()` (migration 0007).
 
@@ -64,10 +95,17 @@ The map is `src/components/EventMap.jsx` (MapLibre), loaded through `LazyEventMa
 
 Shared building blocks (buttons, form fields, avatars, dialogs, empty states) live in `src/components/ui/`. Colors are tokens in `src/index.css`; use the token names, never raw colors.
 
-## Map data
+## Data sources and terms
 
-- **Streets:** [OpenFreeMap](https://openfreemap.org/)'s Positron style, built from [OpenStreetMap](https://www.openstreetmap.org/copyright). Free and with no key; the map shows their credits in its corner.
-- **T lines:** track shapes from the [MBTA's V3 API](https://www.mbta.com/developers/v3-api), saved in `src/data/t-lines.json` by `npm run fetch-lines` (`scripts/fetch-t-lines.js`). The site reads the saved file and never calls the MBTA. The map credits the MBTA, as its license asks.
+What Espial uses, what each source's terms ask, and how we meet them. Read these again before adding a source, or if Espial ever makes money.
+
+| Source | What we use | What its terms ask | How Espial meets it |
+| --- | --- | --- | --- |
+| College calendars (Northeastern, MassArt, Suffolk, Emmanuel), through their public [Localist](https://developer.localist.com/doc/api) APIs | Upcoming public events, read twice a day by the engine | Not confirmed. Concept3D (Localist's owner) says API access needs a license, but not whether that covers reading a college's public calendar. | Public events only, twice a day, each linking back to its calendar. **To do:** ask each college's calendar team that this is fine. |
+| [Ticketmaster Discovery API](https://developer.ticketmaster.com/support/terms-of-use/) (not switched on until its key is approved) | Concerts, theatre and comedy | Say how data is collected and used, in a privacy policy or every page's footer. Remove an event within 24 hours if its owner asks. Store events only "for reasonable periods". Don't earn money from the API, or replace Ticketmaster.com. | `/privacy`, linked from every footer. Takedowns come in through Report and are handled from `/admin`. The engine only keeps upcoming events. Espial has no ads or sales, and links to Ticketmaster to buy. |
+| [OpenFreeMap](https://openfreemap.org/) (streets, Positron style) | Map tiles, no key | Credit "OpenFreeMap © OpenMapTiles Data from OpenStreetMap"; MapLibre adds it. No usage limits. Whoever sets it up must be 18 or over. | The credit shows in the map's corner, and on `/privacy`. |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) (the data under the map) | Through OpenFreeMap | Credit "© OpenStreetMap contributors" and link to its license. | The map's credit links to it. |
+| [MBTA V3 API](https://www.mbta.com/developers/v3-api) | T line shapes, saved in `src/data/t-lines.json` by `npm run fetch-lines`; the site never calls the MBTA | Governed by the MassDOT Developers License Agreement; its exact credit wording hasn't been checked yet. | The map credits the MBTA and links to its developer page, and `/privacy` says Espial isn't affiliated. **To do:** read the agreement and match its credit wording. |
 
 ## Supabase
 
@@ -75,12 +113,21 @@ The database's structure lives in `supabase/migrations/`, one numbered SQL file 
 
 ## Engine
 
-`engine/` is a Python program that fetches real events (college calendars from Northeastern, MassArt and Suffolk, and Ticketmaster once its key is approved; more sources plug into `engine/sources/`), keeps the ones near our stops that fit a niche, notices changed plans for the yellow alerts, and saves them to Supabase. It has its own keys in `engine/.env`, and can run by itself twice a day on this Mac (`engine/schedule/install.sh`). Setup, running and adding a source are in [engine/README.md](engine/README.md).
+`engine/` is a Python program that fetches real events (college calendars from Northeastern, MassArt, Suffolk and Emmanuel, and Ticketmaster once its key is approved; more sources plug into `engine/sources/`), keeps the ones near our stops that fit a niche, notices changed plans for the yellow alerts, and saves them to Supabase. It has its own keys in `engine/.env`, and can run by itself twice a day on this Mac (`engine/schedule/install.sh`). Setup, running and adding a source are in [engine/README.md](engine/README.md).
 
 ```bash
 engine/.venv/bin/python engine/run.py --dry-run
 engine/.venv/bin/pytest engine
 ```
+
+## Troubleshooting
+
+- **The site shows no events:** the sample events have dates relative to the day `seed.sql` ran; run it again to refresh them. Real events need the engine (`engine/README.md`).
+- **"Missing Supabase settings" or nothing loads:** `.env` is missing or misspelled; restart `npm run dev` after fixing it.
+- **Port 5173 is taken:** Vite picks the next free port and prints it.
+- **A page says "Something went wrong" after an update:** reload; the browser had an old copy of the page.
+- **The engine's schedule runs old code:** it runs whatever branch is checked out on this Mac, so keep `main` checked out when you're not working on something.
+- **A chat says something's unread that you've read:** the database's clock can be slightly ahead of yours; this is handled (`readUpTo()` in `src/lib/messages.js`), so tell the team if it happens.
 
 ## Git workflow
 

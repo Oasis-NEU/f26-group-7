@@ -32,7 +32,7 @@ numbered and run in order, like commits for the database.
 | `0013_plans_and_polls.sql` | Plans (a chat about one event, with In / Maybe / Out answers) and polls in groups and plans (one vote each, live, closable by their maker) |
 | `0014_notifications.sql` | Notifications made by triggers (friend requests, invites, event changes, friends going, reviews), reminders every 15 minutes with pg_cron, notification settings, and posting events for approval (`review_event()`, admins only) |
 | `0015_admin_and_trending.sql` | Blocking (ends the friendship, stops requests and one-to-one messages, hides RSVPs, search and suggestions), reports (admins see them, `handle_report()`), engine runs for `/admin`, admins reading every event, `trending_events()` (counts only) and `search_people()` |
-| `0016_hardening.sql` | Rate limits (20 messages a minute, 30 friend requests, 20 reports and 5 posted events a day; refused with "Slow down: ..."), and indexes for lookups by event and every link between tables |
+| `0016_hardening.sql` | Rate limits (20 messages a minute, 30 friend requests, 20 reports and 5 posted events a day; refused with "Slow down: ..."), indexes for lookups by event and every link between tables, and `delete_my_account()` |
 
 Before running `0008_postponed.sql`, run the read-only check at the top
 of the file: it confirms the name of the rule it replaces.
@@ -135,7 +135,7 @@ users. Dev is an admin, so there's someone to try `/admin` as, with a
 posted event waiting for approval and a report to see. `check_rules.py` signs
 in as them, the way the website does, and checks every friends and
 privacy and chat rule against the real database. Both need migrations
-0010 to 0015 and the engine's keys:
+0010 to 0016 and the engine's keys:
 
 ```bash
 engine/.venv/bin/python supabase/sample_people.py           # make them (again)
