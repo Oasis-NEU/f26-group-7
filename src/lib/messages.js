@@ -29,9 +29,10 @@ export function toChat(row) {
   }
 }
 
-// A group's title, or the other person's name for a one-to-one chat.
+// A group's or plan's title, or the other person's name for a one-to-one
+// chat.
 export function chatName(chat) {
-  if (chat.kind === 'group') return chat.title
+  if (chat.kind !== 'direct') return chat.title
   return chat.others[0] ? nameOf(chat.others[0]) : 'Just you'
 }
 
@@ -57,6 +58,8 @@ export function toMessage(row) {
     createdAt: new Date(row.created_at),
     event: row.event ? toEvent(row.event) : null,
     eventId: row.event_id ?? null,
+    // A poll posted in the chat (see plans.js).
+    pollId: row.poll_id ?? null,
   }
 }
 
@@ -89,11 +92,13 @@ export async function fetchUnreadTotal() {
 }
 
 // One chat and everyone in it, or null when you're not in it (or it
-// doesn't exist: the database doesn't say which).
+// doesn't exist: the database doesn't say which). A plan also has its
+// event, its note, and each member's answer (`answers`: id -> 'in',
+// 'maybe', 'out' or null).
 export async function fetchChat(chatId) {
   const { data, error } = await supabase
     .from('conversations')
-    .select('id,kind,title')
+    .select(`id,kind,title,note,event:events(${EVENT_COLUMNS})`)
     .eq('id', chatId)
     .maybeSingle()
   if (error) throw error
@@ -101,14 +106,24 @@ export async function fetchChat(chatId) {
 
   const members = await supabase
     .from('conversation_members')
-    .select('user_id')
+    .select('user_id,plan_answer')
     .eq('conversation_id', chatId)
   if (members.error) throw members.error
   const people = await fetchPeople(members.data.map((row) => row.user_id))
-  return { id: data.id, kind: data.kind, title: data.title, members: people }
+  return {
+    id: data.id,
+    kind: data.kind,
+    title: data.title,
+    note: data.note ?? null,
+    event: data.event ? toEvent(data.event) : null,
+    members: people,
+    answers: Object.fromEntries(
+      members.data.map((row) => [row.user_id, row.plan_answer ?? null]),
+    ),
+  }
 }
 
-const MESSAGE_COLUMNS = `id,conversation_id,sender_id,body,event_id,created_at,event:events(${EVENT_COLUMNS})`
+const MESSAGE_COLUMNS = `id,conversation_id,sender_id,body,event_id,poll_id,created_at,event:events(${EVENT_COLUMNS})`
 
 // A chat's messages, oldest first (the latest 200).
 export async function fetchMessages(chatId) {

@@ -4,6 +4,7 @@ import AlertChip from '../components/AlertChip'
 import { ArrowUpRightIcon } from '../components/Icons'
 import LineBadge from '../components/LineBadge'
 import FriendsGoing from '../components/FriendsGoing'
+import MakePlan from '../components/MakePlan'
 import RsvpButtons from '../components/RsvpButtons'
 import ShareInChat from '../components/ShareInChat'
 import { Button, ButtonLink } from '../components/ui/Button'
@@ -219,6 +220,7 @@ export default function EventDetail() {
               )}
             </>
           )}
+          {canGo && <MakePlan event={event} />}
           <ShareInChat event={event} />
           <ShareButton title={event.title} />
         </aside>

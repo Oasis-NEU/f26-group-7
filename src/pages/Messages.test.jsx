@@ -33,6 +33,11 @@ vi.mock('../lib/friends', async (importOriginal) => ({
   ...(await importOriginal()),
   fetchMyCircle: vi.fn(),
 }))
+vi.mock('../lib/plans', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchPolls: vi.fn(() => Promise.resolve(new Map())),
+  watchPolls: vi.fn(() => () => {}),
+}))
 vi.mock('../lib/messages', async (importOriginal) => ({
   ...(await importOriginal()),
   fetchInbox: vi.fn(),

@@ -10,9 +10,11 @@ friendships between them, and RSVPs to upcoming events:
     cleo   Only me         friends with ben
     dev    Friends only    friends with ben
 
-and two chats: Ana and Ben one-to-one, and a group, "Fenway crew", with
-Ana, Ben and Dev (Dev isn't Ana's friend, but Ben added both). Ana has
-unread messages in both.
+and three chats: Ana and Ben one-to-one; a group, "Fenway crew", with
+Ana, Ben and Dev (Dev isn't Ana's friend, but Ben added both); and a plan
+for the first upcoming event with the same three (Ana is In, Ben is Maybe,
+Dev hasn't answered) and a poll, "Where should we meet?", that Ben and Dev
+voted in. Ana has unread messages in each.
 
 Run from the top of the repo, with the engine's Python and keys:
 
@@ -142,7 +144,56 @@ def make_chats(client, saved, upcoming):
         ]
     ).execute()
     print(f"2 chats with {len(messages)} messages")
-    return {"direct": direct, "group": group}
+    plan, poll = make_plan(client, ids, upcoming)
+    return {"direct": direct, "group": group, "plan": plan, "poll": poll}
+
+
+def make_plan(client, ids, upcoming):
+    """A plan for the first upcoming event, with a meeting-place poll."""
+    if not upcoming:
+        return None, None
+    now = datetime.now(timezone.utc)
+    ago = lambda hours: (now - timedelta(hours=hours)).isoformat()  # noqa: E731
+    event = upcoming[0]
+    plan = client.table("conversations").insert(
+        {
+            "kind": "plan",
+            "title": f"Plan: {event['title']}"[:60],
+            "event_id": event["id"],
+            "note": "Meet at the stop?",
+            "created_by": ids["ana"],
+        }
+    ).execute().data[0]["id"]
+    client.table("conversation_members").insert(
+        [
+            {"conversation_id": plan, "user_id": ids["ana"], "plan_answer": "in", "last_read_at": ago(24)},
+            {"conversation_id": plan, "user_id": ids["ben"], "plan_answer": "maybe", "last_read_at": ago(24)},
+            {"conversation_id": plan, "user_id": ids["dev"], "last_read_at": ago(24)},
+        ]
+    ).execute()
+    client.table("messages").insert(
+        {"conversation_id": plan, "sender_id": ids["ana"], "body": "Meet at the stop?", "event_id": event["id"], "created_at": ago(3)}
+    ).execute()
+    poll = client.table("polls").insert(
+        {"conversation_id": plan, "created_by": ids["ben"], "question": "Where should we meet?", "created_at": ago(2)}
+    ).execute().data[0]["id"]
+    options = client.table("poll_options").insert(
+        [
+            {"poll_id": poll, "label": label, "position": i}
+            for i, label in enumerate(["At the stop", "Coffee first at the corner", "Inside, by the door"], start=1)
+        ]
+    ).execute().data
+    client.table("messages").insert(
+        {"conversation_id": plan, "sender_id": ids["ben"], "body": "📊 Where should we meet?", "poll_id": poll, "created_at": ago(2)}
+    ).execute()
+    client.table("poll_votes").insert(
+        [
+            {"poll_id": poll, "user_id": ids["ben"], "option_id": options[0]["id"]},
+            {"poll_id": poll, "user_id": ids["dev"], "option_id": options[1]["id"]},
+        ]
+    ).execute()
+    print(f"a plan for {event['title']!r} with a poll")
+    return plan, poll
 
 
 def remove(client):

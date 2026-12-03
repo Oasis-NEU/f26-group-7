@@ -51,6 +51,7 @@ async function listener(name, key) {
     if (error) throw error
   }
   const heard = []
+  const votes = []
   await new Promise((resolve, reject) => {
     client
       .channel(`live-check-${name}`)
@@ -59,6 +60,11 @@ async function listener(name, key) {
         { event: 'INSERT', schema: 'public', table: 'messages' },
         (change) => heard.push(change.new.body),
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'poll_votes' },
+        (change) => votes.push(change.new),
+      )
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') resolve()
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
@@ -66,7 +72,7 @@ async function listener(name, key) {
         }
       })
   })
-  return { client, heard }
+  return { client, heard, votes }
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -115,6 +121,54 @@ const admin = createClient(SUPABASE_URL, engine.SUPABASE_SECRET_KEY, {
   auth: { persistSession: false },
 })
 await admin.from('messages').delete().eq('id', sent.id)
+
+// Dev changes his vote in the plan's poll (Ana, Ben and Dev; not Cleo).
+const poll = people.chats.poll
+const { data: options } = await admin
+  .from('poll_options')
+  .select('id')
+  .eq('poll_id', poll)
+  .order('position')
+const { data: before } = await admin
+  .from('poll_votes')
+  .select('option_id')
+  .eq('poll_id', poll)
+  .eq('user_id', people.dev.id)
+  .single()
+const dev2 = createClient(SUPABASE_URL, PUBLIC_KEY, {
+  auth: { persistSession: false },
+})
+await dev2.auth.signInWithPassword({
+  email: people.dev.email,
+  password: people.dev.password,
+})
+const changeTo = options.find((o) => o.id !== before.option_id).id
+await dev2
+  .from('poll_votes')
+  .update({ option_id: changeTo })
+  .eq('poll_id', poll)
+  .eq('user_id', people.dev.id)
+
+await sleep(5000)
+
+console.log('Live votes')
+check(
+  'Ana, in the plan, hears the new vote',
+  ana.votes.some(
+    (v) => v.user_id === people.dev.id && v.option_id === changeTo,
+  ),
+)
+check('Cleo, not in the plan, hears nothing', cleo.votes.length === 0)
+check(
+  'A logged-out visitor gets no vote details',
+  visitor.votes.every((v) => !v.user_id && !v.option_id),
+)
+
+await admin
+  .from('poll_votes')
+  .update({ option_id: before.option_id })
+  .eq('poll_id', poll)
+  .eq('user_id', people.dev.id)
 for (const { client } of [ana, dev, cleo, visitor]) {
   await client.removeAllChannels()
 }

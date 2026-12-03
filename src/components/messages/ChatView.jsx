@@ -7,6 +7,7 @@ import { useConnection, useMyCircle } from '../../lib/useFriends'
 import {
   useAddToGroup,
   useChat,
+  useChatPolls,
   useLeaveGroup,
   useMarkRead,
   useMessages,
@@ -17,10 +18,13 @@ import { Button } from '../ui/Button'
 import FormError from '../ui/FormError'
 import Modal from '../ui/Modal'
 import EventCard from './EventCard'
+import NewPoll from './NewPoll'
+import PlanHeader from './PlanHeader'
+import PollCard from './PollCard'
 
 const nameOf = (person) => person.displayName || person.username
 
-function Message({ message, sender, mine, showName }) {
+function Message({ message, sender, mine, showName, poll, people }) {
   return (
     <li className={`flex gap-2 ${mine ? 'justify-end' : ''}`}>
       {!mine && (
@@ -43,10 +47,14 @@ function Message({ message, sender, mine, showName }) {
         <div
           className={`max-w-full min-w-0 border-2 border-ink px-3 py-2 ${mine ? 'bg-ink text-on-ink' : ''}`}
         >
-          {/* Keeps line breaks, and breaks a long link or word anywhere. */}
-          <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">
-            {message.body}
-          </p>
+          {poll ? (
+            <PollCard poll={poll} people={people} />
+          ) : (
+            // Keeps line breaks, and breaks a long link or word anywhere.
+            <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">
+              {message.body}
+            </p>
+          )}
           {message.eventId !== null && <EventCard event={message.event} />}
         </div>
         <span className="mt-0.5 text-xs text-muted">
@@ -57,7 +65,8 @@ function Message({ message, sender, mine, showName }) {
   )
 }
 
-function Composer({ chatId }) {
+// The box to write in. `extra` goes beside Send (the Poll button).
+function Composer({ chatId, extra }) {
   const send = useSend(chatId)
   const [body, setBody] = useState('')
   const form = useRef(null)
@@ -90,6 +99,7 @@ function Composer({ chatId }) {
           }}
           className="min-h-12 min-w-0 flex-1 resize-y border-2 border-ink bg-transparent px-3 py-2"
         />
+        {extra}
         <Button type="submit" disabled={!body.trim() || send.isPending}>
           Send
         </Button>
@@ -184,6 +194,7 @@ function GroupActions({ chat }) {
 // friend any more, why there isn't one (the database won't take the
 // message either).
 function Reply({ chatId, kind, other }) {
+  const extra = kind !== 'direct' ? <NewPoll chatId={chatId} /> : null
   const link = useConnection(other?.id)
   if (kind === 'direct' && other && link !== null && link !== 'friends') {
     return (
@@ -193,7 +204,7 @@ function Reply({ chatId, kind, other }) {
       </p>
     )
   }
-  return <Composer chatId={chatId} />
+  return <Composer chatId={chatId} extra={extra} />
 }
 
 // One chat: who's in it, its messages by day, and a box to write in. New
@@ -202,6 +213,7 @@ export default function ChatView({ chatId }) {
   const { user } = useAuth()
   const chat = useChat(chatId)
   const messages = useMessages(chatId)
+  const polls = useChatPolls(chatId)
   const end = useRef(null)
   const latest = messages.data?.at(-1)?.id
   useMarkRead(chat.data ? chatId : null, latest)
@@ -227,8 +239,8 @@ export default function ChatView({ chatId }) {
 
   const { kind, title, members } = chat.data
   const others = members.filter((person) => person.id !== user.id)
-  const name =
-    kind === 'group' ? title : others[0] ? nameOf(others[0]) : 'Just you'
+  const shared = kind !== 'direct' // a group or a plan
+  const name = shared ? title : others[0] ? nameOf(others[0]) : 'Just you'
   const byId = new Map(members.map((person) => [person.id, person]))
 
   return (
@@ -250,14 +262,16 @@ export default function ChatView({ chatId }) {
               name
             )}
           </h2>
-          {kind === 'group' && (
+          {shared && (
             <p className="text-sm">
               You, {others.map(nameOf).join(', ') || 'and nobody else yet'}
             </p>
           )}
         </div>
-        {kind === 'group' && <GroupActions chat={chat.data} />}
+        {shared && <GroupActions chat={chat.data} />}
       </div>
+
+      {kind === 'plan' && <PlanHeader chat={chat.data} />}
 
       {messages.isPending && <p>Loading messages…</p>}
       {messages.isError && <p>Messages didn’t load. Try refreshing.</p>}
@@ -278,7 +292,9 @@ export default function ChatView({ chatId }) {
                     message={message}
                     sender={byId.get(message.senderId)}
                     mine={message.senderId === user.id}
-                    showName={kind === 'group'}
+                    showName={shared}
+                    poll={polls.data?.get(message.pollId)}
+                    people={byId}
                   />
                 ))}
               </ul>

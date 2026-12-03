@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import FilterBar from '../components/FilterBar'
 import ForYou from '../components/ForYou'
+import FriendsActivity from '../components/FriendsActivity'
 import LazyEventMap from '../components/LazyEventMap'
 import OnView from '../components/OnView'
 import Timetable from '../components/Timetable'
@@ -106,6 +107,7 @@ export default function Home() {
       </section>
 
       <ForYou picks={picks} homeStop={profile?.homeStop} />
+      {!filtered && <FriendsActivity />}
       <OnView events={onView} />
 
       <div className="grid gap-12 border-t-[6px] border-ink pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">

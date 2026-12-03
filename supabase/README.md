@@ -126,7 +126,8 @@ such as the sample events (`'seed'`). See `engine/README.md`.
 ## Sample people, and checking the rules
 
 `sample_people.py` makes four made-up accounts (`sample-*@example.com`)
-with different privacy settings, friendships, RSVPs and two chats, so friends and
+with different privacy settings, friendships, RSVPs, two chats and a plan
+with a poll, so friends and
 privacy can be tried before there are real users. `check_rules.py` signs
 in as them, the way the website does, and checks every friends and
 privacy and chat rule against the real database. Both need migrations

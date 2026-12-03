@@ -214,6 +214,82 @@ again = send(ana, direct, "ana", "Rule check: friends again").data[0]["id"]
 check("Friends again, Ana can message Ben", again is not None)
 admin.table("messages").delete().eq("id", again).execute()
 
+print("Plans and polls")
+plan, poll = CHATS["plan"], CHATS["poll"]
+options = [row["id"] for row in admin.table("poll_options").select("id").eq("poll_id", poll).order("position").execute().data]
+
+
+def votes_of(client, key=None):
+    query = client.table("poll_votes").select("user_id,option_id").eq("poll_id", poll)
+    return query.eq("user_id", ID[key]).execute().data if key else query.execute().data
+
+
+def vote(client, key, option):
+    return client.table("poll_votes").insert({"poll_id": poll, "user_id": ID[key], "option_id": option}).execute()
+
+
+check("Ana can see her plan's poll and its votes", len(votes_of(ana)) == 2)
+check("Cleo can't see the plan", nothing(lambda: cleo.table("conversations").select("id").eq("id", plan).execute()))
+check("Cleo can't see its poll", nothing(lambda: cleo.table("polls").select("id").eq("id", poll).execute()))
+check("Cleo can't see its options", nothing(lambda: cleo.table("poll_options").select("id").eq("poll_id", poll).execute()))
+check("Cleo can't see its votes", nothing(lambda: cleo.table("poll_votes").select("user_id").eq("poll_id", poll).execute()))
+check("Cleo can't vote in it", refused(lambda: vote(cleo, "cleo", options[0])))
+check("Ana can't vote as Ben", refused(lambda: vote(ana, "ben", options[0])))
+
+other = ben.rpc("create_poll", {"conversation": group, "question": "Rule check?", "options": ["Yes", "No"]}).execute().data
+other_option = admin.table("poll_options").select("id").eq("poll_id", other).limit(1).execute().data[0]["id"]
+check("Ana can't vote with another poll's option", refused(lambda: vote(ana, "ana", other_option)))
+admin.table("messages").delete().eq("poll_id", other).execute()
+admin.table("polls").delete().eq("id", other).execute()
+
+vote(ana, "ana", options[0])
+check("A second vote from Ana is refused...", refused(lambda: vote(ana, "ana", options[1])))
+ana.table("poll_votes").update({"option_id": options[2]}).eq("poll_id", poll).eq("user_id", ID["ana"]).execute()
+check("...but she can change her vote", [v["option_id"] for v in votes_of(ana, "ana")] == [options[2]])
+check(
+    "Ana can't change Ben's vote",
+    ana.table("poll_votes").update({"option_id": options[2]}).eq("poll_id", poll).eq("user_id", ID["ben"]).execute().data == [],
+)
+ana.table("poll_votes").update({"option_id": None}).eq("poll_id", poll).eq("user_id", ID["ana"]).execute()
+check("Ana can take her vote back", [v["option_id"] for v in votes_of(ana, "ana")] == [None])
+check("Only the poll's maker can close it (Ana can't)", refused(lambda: ana.rpc("close_poll", {"poll": poll}).execute()))
+ben.rpc("close_poll", {"poll": poll}).execute()
+check(
+    "Once closed, nobody can change their vote",
+    dev.table("poll_votes").update({"option_id": options[0]}).eq("poll_id", poll).eq("user_id", ID["dev"]).execute().data == [],
+)
+admin.table("polls").update({"closed_at": None}).eq("id", poll).execute()
+admin.table("poll_votes").delete().eq("poll_id", poll).eq("user_id", ID["ana"]).execute()
+
+event_id = admin.table("conversations").select("event_id").eq("id", plan).single().execute().data["event_id"]
+check(
+    "Ana can't invite Cleo to a plan (not her friend)",
+    refused(lambda: ana.rpc("create_plan", {"event": event_id, "members": [ID["cleo"]]}).execute()),
+)
+if pending:
+    check(
+        "Ana can't make a plan for an event that isn't published",
+        refused(lambda: ana.rpc("create_plan", {"event": pending[0]["id"], "members": [ID["ben"]]}).execute()),
+    )
+made = ana.rpc("create_plan", {"event": event_id, "members": [ID["ben"]], "note": "Rule check"}).execute().data
+check("Ana can make a plan with Ben, and Ben can see it", len(ben.table("conversations").select("id").eq("id", made).execute().data) == 1)
+admin.table("conversations").delete().eq("id", made).execute()
+
+check(
+    "Ana can't answer for Ben",
+    ana.table("conversation_members").update({"plan_answer": "out"}).eq("conversation_id", plan).eq("user_id", ID["ben"]).execute().data == [],
+)
+check(
+    "Ana can answer for herself",
+    len(ana.table("conversation_members").update({"plan_answer": "maybe"}).eq("conversation_id", plan).eq("user_id", ID["ana"]).execute().data) == 1,
+)
+admin.table("conversation_members").update({"plan_answer": "in"}).eq("conversation_id", plan).eq("user_id", ID["ana"]).execute()
+
+print("Friends' activity")
+feed = {row["user_id"] for row in ben.table("rsvps").select("user_id").in_("user_id", [ID["ana"], ID["cleo"], ID["dev"]]).execute().data}
+check("Ben's feed includes his friends who share (Ana, Dev)", {ID["ana"], ID["dev"]} <= feed)
+check("Ben's feed never includes Cleo (Only me)", ID["cleo"] not in feed)
+
 failed = results.count(False)
 print(f"\n{len(results) - failed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

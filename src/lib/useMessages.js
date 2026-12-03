@@ -13,6 +13,15 @@ import {
   startDirect,
   watchMessages,
 } from './messages'
+import {
+  closePoll,
+  createPlan,
+  createPoll,
+  fetchPolls,
+  setPlanAnswer,
+  vote,
+  watchPolls,
+} from './plans'
 import { useAuth } from './useAuth'
 
 // Everything about chats reloads together when a message arrives.
@@ -137,4 +146,57 @@ export function useAddToGroup(chatId) {
 export function useLeaveGroup(chatId) {
   const { user } = useAuth()
   return useChatAction(() => leaveGroup(chatId, user.id))
+}
+
+// A chat's polls (a Map by id), kept up to date as votes come in.
+export function useChatPolls(chatId) {
+  const { user } = useAuth()
+  const queryClient = useQueryClient()
+  const key = [...CHATS, 'polls', String(chatId), user?.id]
+
+  useEffect(() => {
+    if (!user || !chatId) return undefined
+    return watchPolls(() =>
+      queryClient.invalidateQueries({ queryKey: [...CHATS, 'polls'] }),
+    )
+  }, [user, chatId, queryClient])
+
+  return useQuery({
+    queryKey: key,
+    queryFn: () => fetchPolls(chatId),
+    enabled: Boolean(user && chatId),
+  })
+}
+
+// vote.mutate({ poll, optionId, hasVoted }); optionId null takes it back.
+export function useVote() {
+  const { user } = useAuth()
+  return useChatAction(({ poll, optionId, hasVoted }) =>
+    vote(poll, user.id, optionId, hasVoted),
+  )
+}
+
+export function useClosePoll() {
+  return useChatAction((poll) => closePoll(poll))
+}
+
+// create.mutateAsync({ question, options }) resolves with the poll's id.
+export function useCreatePoll(chatId) {
+  return useChatAction(({ question, options }) =>
+    createPoll(chatId, question, options),
+  )
+}
+
+// create.mutateAsync({ eventId, memberIds, note }) resolves with the plan
+// chat's id.
+export function useCreatePlan() {
+  return useChatAction(({ eventId, memberIds, note }) =>
+    createPlan(eventId, memberIds, note),
+  )
+}
+
+// answer.mutate('in' | 'maybe' | 'out' | null) for a plan you're in.
+export function usePlanAnswer(chatId) {
+  const { user } = useAuth()
+  return useChatAction((answer) => setPlanAnswer(chatId, user.id, answer))
 }
