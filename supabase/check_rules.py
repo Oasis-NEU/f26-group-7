@@ -290,6 +290,97 @@ feed = {row["user_id"] for row in ben.table("rsvps").select("user_id").in_("user
 check("Ben's feed includes his friends who share (Ana, Dev)", {ID["ana"], ID["dev"]} <= feed)
 check("Ben's feed never includes Cleo (Only me)", ID["cleo"] not in feed)
 
+print("Notifications")
+from datetime import timedelta  # noqa: E402
+
+
+def notes(client, key, **match):
+    query = client.table("notifications").select("id,user_id,kind,actor_id,event_id,detail").eq("user_id", ID[key])
+    for column, value in match.items():
+        query = query.eq(column, value)
+    return query.execute().data
+
+
+def into(key):
+    """Event ids someone is Going to or Interested in."""
+    return [r["event_id"] for r in admin.table("rsvps").select("event_id").eq("user_id", ID[key]).execute().data]
+
+
+check("Ana only sees her own notifications", all(n["user_id"] == ID["ana"] for n in ana.table("notifications").select("user_id").execute().data))
+check("Nobody can make a notification", refused(lambda: ana.table("notifications").insert({"user_id": ID["ben"], "kind": "reminder"}).execute()))
+check(
+    "Nobody can mark someone else's notification read",
+    ana.table("notifications").update({"read_at": datetime.now(timezone.utc).isoformat()}).eq("user_id", ID["ben"]).execute().data == [],
+)
+
+dev.table("friendships").insert({"requester_id": ID["dev"], "addressee_id": ID["ana"]}).execute()
+check("A friend request notifies the person asked", len(notes(admin, "ana", kind="friend_request", actor_id=ID["dev"])) == 1)
+check("...and nobody else", notes(admin, "ben", kind="friend_request", actor_id=ID["dev"]) == [])
+admin.table("friendships").delete().eq("requester_id", ID["dev"]).eq("addressee_id", ID["ana"]).execute()
+admin.table("notifications").delete().eq("kind", "friend_request").eq("actor_id", ID["dev"]).execute()
+
+# Ana (Everyone) starts going to an event Ben is into but she isn't.
+target = next(e for e in into("ben") if e not in into("ana"))
+ana.table("rsvps").insert({"user_id": ID["ana"], "event_id": target, "status": "going"}).execute()
+check("A friend going to an event you're into notifies you (Ben hears about Ana)", len(notes(admin, "ben", kind="friend_going", actor_id=ID["ana"], event_id=target)) == 1)
+ana.table("rsvps").update({"status": "interested"}).eq("user_id", ID["ana"]).eq("event_id", target).execute()
+ana.table("rsvps").update({"status": "going"}).eq("user_id", ID["ana"]).eq("event_id", target).execute()
+check("Switching to Going again doesn't notify twice", len(notes(admin, "ben", kind="friend_going", actor_id=ID["ana"], event_id=target)) == 1)
+admin.table("rsvps").delete().eq("user_id", ID["ana"]).eq("event_id", target).execute()
+
+# Cleo (Only me) going never notifies, even her friend Ben.
+shared = next(e for e in into("ben") if e not in into("cleo"))
+cleo.table("rsvps").insert({"user_id": ID["cleo"], "event_id": shared, "status": "going"}).execute()
+check("Cleo (Only me) going notifies no one, not even her friend Ben", notes(admin, "ben", kind="friend_going", actor_id=ID["cleo"]) == [])
+admin.table("rsvps").delete().eq("user_id", ID["cleo"]).eq("event_id", shared).execute()
+
+# Ben switches off friend_going; Dev (his friend) starts going to an event Ben is into.
+ben.table("profiles").update({"notification_prefs": {"friend_going": False}}).eq("id", ID["ben"]).execute()
+mutual = next(e for e in into("ben") if e not in into("dev"))
+dev.table("rsvps").insert({"user_id": ID["dev"], "event_id": mutual, "status": "going"}).execute()
+check("A kind someone switched off isn't sent", notes(admin, "ben", kind="friend_going", actor_id=ID["dev"]) == [])
+admin.table("rsvps").delete().eq("user_id", ID["dev"]).eq("event_id", mutual).execute()
+ben.table("profiles").update({"notification_prefs": {}}).eq("id", ID["ben"]).execute()
+check("People can't change someone else's settings", ana.table("profiles").update({"notification_prefs": {"reminder": False}}).eq("id", ID["ben"]).execute().data == [])
+
+# A temporary event Ana is going to, starting in 3 hours.
+now = datetime.now(timezone.utc)
+temp = admin.table("events").insert({
+    "title": "Rule check event", "niche": "Games", "stop": "Symphony", "line": "GL E", "walk_minutes": 1,
+    "start_at": (now + timedelta(hours=3)).isoformat(), "source": "check", "source_id": str(now.timestamp()),
+}).execute().data[0]["id"]
+admin.table("rsvps").insert({"user_id": ID["ana"], "event_id": temp, "status": "going"}).execute()
+admin.rpc("send_reminders").execute()
+admin.rpc("send_reminders").execute()
+check("A reminder is sent once, however often the job runs", len(notes(admin, "ana", kind="reminder", event_id=temp)) == 1)
+check("...and it's the 24-hour one (the event is 3 hours away)", [n["detail"] for n in notes(admin, "ana", kind="reminder", event_id=temp)] == ["24h"])
+admin.table("events").update({"change_type": "delayed", "change_new_start": (now + timedelta(hours=4)).isoformat()}).eq("id", temp).execute()
+admin.table("events").update({"change_type": "delayed", "change_new_start": (now + timedelta(hours=4)).isoformat()}).eq("id", temp).execute()
+check("A change notifies the people into the event, once", len(notes(admin, "ana", kind="event_changed", event_id=temp)) == 1)
+admin.table("events").update({"title": "Rule check event (renamed)"}).eq("id", temp).execute()
+check("Saving an event without a change notifies no one", len(notes(admin, "ana", kind="event_changed", event_id=temp)) == 1)
+admin.table("events").delete().eq("id", temp).execute()
+
+print("Posting events")
+post = {
+    "title": "Rule check post", "niche": "Makers", "stop": "Ruggles", "line": "OL", "walk_minutes": 2,
+    "start_at": (now + timedelta(days=3)).isoformat(), "status": "pending", "source": "user",
+}
+check("Nobody can post as someone else", refused(lambda: ana.table("events").insert({**post, "submitted_by": ID["ben"]}).execute()))
+check("Nobody can post an event as already published", refused(lambda: ana.table("events").insert({**post, "submitted_by": ID["ana"], "status": "published"}).execute()))
+check("A logged-out visitor can't post", refused(lambda: visitor.table("events").insert({**post, "submitted_by": ID["ana"]}).execute()))
+posted = ana.table("events").insert({**post, "submitted_by": ID["ana"]}).execute().data[0]["id"]
+check("Ana can see the event she posted, waiting", len(ana.table("events").select("id").eq("id", posted).execute().data) == 1)
+check("Ben can't see it before it's approved", ben.table("events").select("id").eq("id", posted).execute().data == [])
+check("It isn't in Ana's own searches yet", posted not in [e["id"] for e in ana.rpc("search_events", {}).execute().data])
+check("Ana (not an admin) can't approve it", refused(lambda: ana.rpc("review_event", {"event": posted, "decision": "published"}).execute()))
+admin.table("profiles").update({"role": "admin"}).eq("id", ID["dev"]).execute()
+dev.rpc("review_event", {"event": posted, "decision": "published"}).execute()
+admin.table("profiles").update({"role": "user"}).eq("id", ID["dev"]).execute()
+check("Once an admin approves it, Ben can see it", len(ben.table("events").select("id").eq("id", posted).execute().data) == 1)
+check("...and Ana is told", [n["detail"] for n in notes(admin, "ana", kind="event_reviewed", event_id=posted)] == ["published"])
+admin.table("events").delete().eq("id", posted).execute()
+
 failed = results.count(False)
 print(f"\n{len(results) - failed} passed, {failed} failed")
 sys.exit(1 if failed else 0)
