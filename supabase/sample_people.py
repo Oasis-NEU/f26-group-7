@@ -10,13 +10,17 @@ friendships between them, and RSVPs to upcoming events:
     cleo   Only me         friends with ben
     dev    Friends only    friends with ben
 
+and two chats: Ana and Ben one-to-one, and a group, "Fenway crew", with
+Ana, Ben and Dev (Dev isn't Ana's friend, but Ben added both). Ana has
+unread messages in both.
+
 Run from the top of the repo, with the engine's Python and keys:
 
     engine/.venv/bin/python supabase/sample_people.py           make them (again)
     engine/.venv/bin/python supabase/sample_people.py --remove  delete them
 
 Making them again replaces them. Removing them deletes everything of theirs
-(profiles, RSVPs, friendships, including any with you). Their passwords are
+(profiles, RSVPs, friendships and chats, including any with you). Their passwords are
 random and kept in engine/data/sample-people.json, which git ignores, so
 supabase/check_rules.py can sign in as them. Needs migration 0010.
 """
@@ -24,7 +28,7 @@ supabase/check_rules.py can sign in as them. Needs migration 0010.
 import json
 import secrets
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -99,8 +103,64 @@ def find_users(client):
         page += 1
 
 
+def make_chats(client, saved, upcoming):
+    """Ana and Ben one-to-one, and the Fenway crew group, with messages a few
+    hours old. Ana last read both chats yesterday, so they're unread."""
+    ids = {key: saved[key]["id"] for key in PEOPLE}
+    now = datetime.now(timezone.utc)
+    ago = lambda hours: (now - timedelta(hours=hours)).isoformat()  # noqa: E731
+    event = lambda i: upcoming[i]["id"] if i < len(upcoming) else None  # noqa: E731
+
+    pair = ":".join(sorted([ids["ana"], ids["ben"]]))
+    direct = client.table("conversations").insert(
+        {"kind": "direct", "direct_key": pair, "created_by": ids["ben"]}
+    ).execute().data[0]["id"]
+    group = client.table("conversations").insert(
+        {"kind": "group", "title": "Fenway crew", "created_by": ids["ben"]}
+    ).execute().data[0]["id"]
+
+    client.table("conversation_members").insert(
+        [
+            {"conversation_id": chat, "user_id": ids[key], "last_read_at": ago(24)}
+            for chat, keys in ((direct, ["ana", "ben"]), (group, ["ana", "ben", "dev"]))
+            for key in keys
+        ]
+    ).execute()
+
+    messages = [
+        (direct, "ben", "Are you going to this one?", event(0), 5),
+        (direct, "ana", "Yes! Meet at the stop at quarter to?", None, 4.5),
+        (direct, "ben", "Deal. See you there.", None, 4),
+        (group, "ben", "Made us a group for weekend plans.", None, 3),
+        (group, "dev", "This looks good, anyone in?", event(2), 2),
+        (group, "ben", "I'm in.", None, 1),
+    ]
+    client.table("messages").insert(
+        [
+            {"conversation_id": chat, "sender_id": ids[key], "body": body, "event_id": event_id, "created_at": ago(hours)}
+            for chat, key, body, event_id, hours in messages
+        ]
+    ).execute()
+    print(f"2 chats with {len(messages)} messages")
+    return {"direct": direct, "group": group}
+
+
 def remove(client):
-    for key, user_id in find_users(client).items():
+    users = find_users(client)
+    # Their chats go too, including any with you (only chat members can
+    # see a chat, so a chat with only one person left would be clutter).
+    if users:
+        chats = (
+            client.table("conversation_members")
+            .select("conversation_id")
+            .in_("user_id", list(users.values()))
+            .execute()
+            .data
+        )
+        ids = sorted({row["conversation_id"] for row in chats})
+        if ids:
+            client.table("conversations").delete().in_("id", ids).execute()
+    for key, user_id in users.items():
         # Deleting the account deletes its profile, RSVPs, saves and
         # friendships too (they all point at it).
         client.auth.admin.delete_user(user_id)
@@ -157,6 +217,8 @@ def make(client):
     if rows:
         client.table("rsvps").insert(rows).execute()
     print(f"{len(FRIENDS)} friendships, {len(rows)} RSVPs to {len(upcoming)} upcoming events")
+
+    saved["chats"] = make_chats(client, saved, upcoming)
 
     SAVED.parent.mkdir(parents=True, exist_ok=True)
     SAVED.write_text(json.dumps(saved, indent=2) + "\n")

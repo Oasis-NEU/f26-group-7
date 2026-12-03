@@ -12,6 +12,7 @@ engine/.env (for the secret key, to set up and tidy up).
 
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 from dotenv import dotenv_values
@@ -25,6 +26,7 @@ import database  # noqa: E402
 SITE = dotenv_values(REPO / ".env")
 URL, PUBLIC_KEY = SITE["VITE_SUPABASE_URL"], SITE["VITE_SUPABASE_ANON_KEY"]
 PEOPLE = json.loads((REPO / "engine" / "data" / "sample-people.json").read_text())
+CHATS = PEOPLE.pop("chats")  # {"direct": Ana and Ben, "group": Fenway crew}
 ID = {key: person["id"] for key, person in PEOPLE.items()}
 
 results = []
@@ -49,6 +51,14 @@ def refused(action):
     except Exception:  # noqa: BLE001  (any refusal counts)
         return True
     return False
+
+
+def nothing(query):
+    """True when the database refuses the query or returns nothing."""
+    try:
+        return query().data in ([], None)
+    except Exception:  # noqa: BLE001
+        return True
 
 
 def rsvps_of(client, key):
@@ -115,7 +125,7 @@ check(
     "Each person only sees their own friendships (Cleo sees 1)",
     len(cleo.table("friendships").select("*").execute().data) == 1,
 )
-check("A logged-out visitor sees no friendships", refused(lambda: visitor.table("friendships").select("*").execute()) or visitor.table("friendships").select("*").execute().data == [])
+check("A logged-out visitor sees no friendships", nothing(lambda: visitor.table("friendships").select("*").execute()))
 
 print("Helpers")
 names = {row["username"] for row in ana.rpc("friend_suggestions").execute().data}
@@ -126,6 +136,65 @@ check(
     "Nobody can ask whether two other people are friends",
     refused(lambda: dev.rpc("are_friends", {"a": ID["ana"], "b": ID["ben"]}).execute()),
 )
+
+print("Chats")
+direct, group = CHATS["direct"], CHATS["group"]
+
+
+def chat_messages(client, chat):
+    return client.table("messages").select("id").eq("conversation_id", chat).execute().data
+
+
+def send(client, chat, sender, body="Rule check", event_id=None):
+    return client.table("messages").insert(
+        {"conversation_id": chat, "sender_id": ID[sender], "body": body, "event_id": event_id}
+    ).execute()
+
+
+check("Ana can read her group's messages", len(chat_messages(ana, group)) > 0)
+check("Cleo can't read a group she isn't in", chat_messages(cleo, group) == [])
+check("Cleo can't see the group at all", cleo.table("conversations").select("id").eq("id", group).execute().data == [])
+check("Cleo can't post in a group she isn't in", refused(lambda: send(cleo, group, "cleo")))
+check("Ana can't post as Ben", refused(lambda: send(ana, group, "ben")))
+check("A logged-out visitor sees no chats", nothing(lambda: visitor.table("conversations").select("id").execute()))
+check("A logged-out visitor can't open an inbox", refused(lambda: visitor.rpc("my_conversations").execute()))
+check("Ana can't start a chat with Cleo (not friends)", refused(lambda: ana.rpc("start_direct", {"other": ID["cleo"]}).execute()))
+check("Starting a chat with Ben again gives the same chat", ana.rpc("start_direct", {"other": ID["ben"]}).execute().data == direct)
+check(
+    "Ana can't add Cleo to the group (not her friend)",
+    refused(lambda: ana.rpc("add_to_group", {"conversation": group, "person": ID["cleo"]}).execute()),
+)
+ben.rpc("add_to_group", {"conversation": group, "person": ID["cleo"]}).execute()
+check("Ben can add his friend Cleo, who can then read the group", len(chat_messages(cleo, group)) > 0)
+check(
+    "Cleo can leave the group",
+    len(cleo.table("conversation_members").delete().eq("conversation_id", group).eq("user_id", ID["cleo"]).execute().data) == 1,
+)
+check("Once she's left, Cleo can't read it again", chat_messages(cleo, group) == [])
+check(
+    "Nobody can leave a one-to-one chat",
+    ana.table("conversation_members").delete().eq("conversation_id", direct).eq("user_id", ID["ana"]).execute().data == [],
+)
+
+pending = admin.table("events").select("id").neq("status", "published").limit(1).execute().data
+if pending:
+    check("Ana can't share an event that isn't published", refused(lambda: send(ana, direct, "ana", "Look", pending[0]["id"])))
+
+before = ana.rpc("unread_total").execute().data
+sent = send(ben, direct, "ben", "Rule check: unread").data[0]["id"]
+check("A new message from Ben adds one to Ana's unread count", ana.rpc("unread_total").execute().data == before + 1)
+marked = (
+    ana.table("conversation_members")
+    .update({"last_read_at": datetime.now(timezone.utc).isoformat()})
+    .eq("conversation_id", direct)
+    .execute()
+    .data
+)
+check("Marking a chat read only changes your own row", [row["user_id"] for row in marked] == [ID["ana"]])
+inbox = {row["id"]: row["unread"] for row in ana.rpc("my_conversations").execute().data}
+check("Once read, that chat has nothing unread", inbox.get(direct) == 0)
+check("The other chat keeps its unread count", inbox.get(group, 0) > 0)
+admin.table("messages").delete().eq("id", sent).execute()
 
 failed = results.count(False)
 print(f"\n{len(results) - failed} passed, {failed} failed")
