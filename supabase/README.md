@@ -29,6 +29,7 @@ numbered and run in order, like commits for the database.
 | `0010_friends.sql` | Friend requests (`friendships`), privacy for RSVPs (`can_see_rsvps()`: everyone logged in, friends, or only me), and `friend_suggestions()` |
 | `0011_conversations.sql` | Chats: replaces the empty one-to-one `messages` with `conversations`, `conversation_members` and `messages` (1-on-1 and groups, between friends), unread counts, shared events, and live updates |
 | `0012_friends_only_messages.sql` | One-to-one chats only accept messages while the two people are still friends (`can_post()`), so unfriending stops someone's messages |
+| `0013_plans_and_polls.sql` | Plans (a chat about one event, with In / Maybe / Out answers) and polls in groups and plans (one vote each, live, closable by their maker) |
 
 Before running `0008_postponed.sql`, run the read-only check at the top
 of the file: it confirms the name of the rule it replaces.
