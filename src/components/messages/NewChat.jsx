@@ -8,6 +8,7 @@ import Checkbox from '../ui/Checkbox'
 import FormError from '../ui/FormError'
 import Modal from '../ui/Modal'
 import TextField from '../ui/TextField'
+import { errorText } from '../../lib/errors'
 
 const nameOf = (person) => person.displayName || person.username
 
@@ -48,7 +49,7 @@ function NewMessage({ friends, onDone }) {
           </li>
         ))}
       </ul>
-      <FormError>{start.error?.message}</FormError>
+      <FormError>{errorText(start.error)}</FormError>
     </>
   )
 }
@@ -97,7 +98,9 @@ function NewGroup({ friends, onDone }) {
           />
         ))}
       </fieldset>
-      <FormError>{create.error?.message}</FormError>
+      <FormError>
+        {errorText(create.error, 'The group wasn’t made. Try again.')}
+      </FormError>
       <Button
         type="submit"
         disabled={!title.trim() || picked.length === 0 || create.isPending}

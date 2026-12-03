@@ -8,6 +8,7 @@ import Checkbox from './ui/Checkbox'
 import FormError from './ui/FormError'
 import Modal from './ui/Modal'
 import TextField from './ui/TextField'
+import { errorText } from '../lib/errors'
 
 const nameOf = (person) => person.displayName || person.username
 
@@ -71,7 +72,9 @@ function PlanForm({ event }) {
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />
-      <FormError>{create.error?.message}</FormError>
+      <FormError>
+        {errorText(create.error, 'The plan wasn’t made. Try again.')}
+      </FormError>
       <Button type="submit" disabled={picked.length === 0 || create.isPending}>
         Make the plan
       </Button>

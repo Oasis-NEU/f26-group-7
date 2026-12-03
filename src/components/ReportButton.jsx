@@ -7,6 +7,7 @@ import FormError from './ui/FormError'
 import Modal from './ui/Modal'
 import Select from './ui/Select'
 import TextField from './ui/TextField'
+import { errorText } from '../lib/errors'
 
 const CHOOSE = { value: '', label: 'Choose a reason' }
 
@@ -62,7 +63,7 @@ function ReportForm({ kind, targetId, onClose }) {
         onChange={(event) => setDetails(event.target.value)}
       />
       <FormError>
-        {send.isError && 'The report didn’t send. Try again.'}
+        {errorText(send.error, 'The report didn’t send. Try again.')}
       </FormError>
       <Button
         type="submit"

@@ -15,6 +15,7 @@ import {
   postProblems,
 } from '../lib/submit'
 import { usePostEvent } from '../lib/useNotifications'
+import { errorText } from '../lib/errors'
 
 const NICHE_OPTIONS = [
   { value: '', label: 'Choose one' },
@@ -176,7 +177,7 @@ export default function CreateEvent() {
         />
         <FormError>
           {Object.keys(problems).length > 0 && 'Check the fields above.'}
-          {post.error && 'Your event didn’t post. Try again.'}
+          {errorText(post.error, 'Your event didn’t post. Try again.')}
         </FormError>
         <Button type="submit" disabled={post.isPending}>
           {post.isPending ? 'Posting…' : 'Post for approval'}

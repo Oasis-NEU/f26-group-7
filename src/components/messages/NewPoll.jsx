@@ -4,6 +4,7 @@ import { Button } from '../ui/Button'
 import FormError from '../ui/FormError'
 import Modal from '../ui/Modal'
 import TextField from '../ui/TextField'
+import { errorText } from '../../lib/errors'
 
 const MAX_OPTIONS = 6
 
@@ -50,7 +51,9 @@ function PollForm({ chatId, onDone }) {
           Add an option
         </Button>
       )}
-      <FormError>{create.error?.message}</FormError>
+      <FormError>
+        {errorText(create.error, 'The poll wasn’t added. Try again.')}
+      </FormError>
       <Button
         type="submit"
         disabled={!question.trim() || filled < 2 || create.isPending}

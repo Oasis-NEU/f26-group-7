@@ -5,6 +5,7 @@ import { useStartDirect } from '../lib/useMessages'
 import { CheckIcon } from './Icons'
 import { Button, ButtonLink } from './ui/Button'
 import FormError from './ui/FormError'
+import { errorText } from '../lib/errors'
 
 const SMALL = 'px-3 py-1.5 text-sm'
 
@@ -120,7 +121,9 @@ export default function FriendButton({ person, small = false }) {
           buttons[link]
         )}
       </div>
-      <FormError>{actions.error?.message ?? start.error?.message}</FormError>
+      <FormError>
+        {errorText(actions.error) ?? errorText(start.error)}
+      </FormError>
     </div>
   )
 }
