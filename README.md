@@ -65,7 +65,7 @@ Need an account (logged-out visitors are sent to `/login`, then back):
 - `/settings` - edit your profile, photo, preferences and privacy, see who you've blocked (and unblock them); log out, or delete your account and everything that's yours
 - `/admin` - admins only (anyone else gets "not found", and the database gives them nothing): approve or turn down posted events, the engine's health (each source's latest run, warning when one failed or hasn't run in over a day), and reports to dismiss or act on. The header shows Admin to admins.
 
-**Privacy.** Your RSVPs (Going and Interested) are shown to the people your privacy setting allows: everyone logged in, your friends (the default), or only you. Saved events and friend lists are always private, and only a chat's members can read or post in it (between friends only). The database enforces this (migrations 0010 to 0016), and `supabase/check_rules.py` checks it.
+**Privacy.** Your RSVPs (Going and Interested) are shown to the people your privacy setting allows: everyone logged in, your friends (the default), or only you. Saved events and friend lists are always private, and only a chat's members can read or post in it (between friends only). The database enforces this (migrations 0010 to 0017), and `supabase/check_rules.py` checks it.
 
 **Limits.** To stop spam, the database refuses more than 20 messages a minute, 30 friend requests a day, 20 reports a day or 5 posted events a day from one person, with a "Slow down" message (migration 0016).
 

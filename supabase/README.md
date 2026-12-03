@@ -32,7 +32,8 @@ numbered and run in order, like commits for the database.
 | `0013_plans_and_polls.sql` | Plans (a chat about one event, with In / Maybe / Out answers) and polls in groups and plans (one vote each, live, closable by their maker) |
 | `0014_notifications.sql` | Notifications made by triggers (friend requests, invites, event changes, friends going, reviews), reminders every 15 minutes with pg_cron, notification settings, and posting events for approval (`review_event()`, admins only) |
 | `0015_admin_and_trending.sql` | Blocking (ends the friendship, stops requests and one-to-one messages, hides RSVPs, search and suggestions), reports (admins see them, `handle_report()`), engine runs for `/admin`, admins reading every event, `trending_events()` (counts only) and `search_people()` |
-| `0016_hardening.sql` | Rate limits (20 messages a minute, 30 friend requests, 20 reports and 5 posted events a day; refused with "Slow down: ..."), indexes for lookups by event and every link between tables, `delete_my_account()`, and fixes from Supabase's advisors (faster security rules, one reading rule per table, a duplicate index dropped) |
+| `0016_hardening.sql` | Rate limits (20 messages a minute, 30 friend requests, 20 reports and 5 posted events a day; refused with "Slow down: ..."), indexes for lookups by event and every link between tables, and `delete_my_account()` |
+| `0017_advisor_fixes.sql` | Fixes for what Supabase's advisors found: security rules that work out who you are once per query, one reading rule per table, trigger functions nobody can call, and a duplicate index (made by hand before migrations) dropped |
 
 Before running `0008_postponed.sql`, run the read-only check at the top
 of the file: it confirms the name of the rule it replaces.
