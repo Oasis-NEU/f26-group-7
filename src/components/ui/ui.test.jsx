@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import Avatar from './Avatar'
-import { ButtonLink } from './Button'
+import { Button, ButtonLink } from './Button'
 import Modal from './Modal'
 import TextField from './TextField'
 
@@ -68,5 +68,30 @@ describe('Modal', () => {
       </Modal>,
     )
     expect(screen.getByRole('dialog', { name: 'Share' })).toBeVisible()
+  })
+})
+
+describe('a busy Button', () => {
+  it('ignores presses but keeps focus (unlike disabled)', () => {
+    const onClick = vi.fn()
+    render(
+      <Button busy onClick={onClick}>
+        Going
+      </Button>,
+    )
+    const button = screen.getByRole('button', { name: 'Going' })
+    button.focus()
+    fireEvent.click(button)
+    expect(onClick).not.toHaveBeenCalled()
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(button).not.toBeDisabled()
+    expect(button).toHaveFocus()
+  })
+
+  it('works normally when not busy', () => {
+    const onClick = vi.fn()
+    render(<Button onClick={onClick}>Going</Button>)
+    fireEvent.click(screen.getByRole('button', { name: 'Going' }))
+    expect(onClick).toHaveBeenCalled()
   })
 })

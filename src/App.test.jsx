@@ -490,7 +490,7 @@ describe('header', () => {
   it('shows account pages and your avatar when logged in', async () => {
     visit('/explore', LOGGED_IN)
     expect(screen.getByRole('link', { name: 'Messages' })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Your profile' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'JL, your profile' })).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Log in' })).toBeNull()
   })
 

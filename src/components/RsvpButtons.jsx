@@ -12,7 +12,7 @@ function Toggle({ on, onClick, disabled, icon, children }) {
       variant={on ? 'solid' : 'outline'}
       aria-pressed={on}
       onClick={onClick}
-      disabled={disabled}
+      busy={disabled}
     >
       {on && icon}
       {children}

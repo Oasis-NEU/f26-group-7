@@ -7,17 +7,32 @@ const VARIANTS = {
 }
 
 function classes(variant, className = '') {
-  return `inline-flex items-center justify-center gap-2 border-2 px-4 py-3 text-[15px] font-bold disabled:opacity-50 ${VARIANTS[variant]} ${className}`
+  return `inline-flex items-center justify-center gap-2 border-2 px-4 py-3 text-[15px] font-bold disabled:opacity-50 aria-disabled:opacity-50 ${VARIANTS[variant]} ${className}`
 }
 
+// `busy`: looks disabled and ignores presses while something saves, but
+// (unlike `disabled`) keeps keyboard focus, so a button pressed with the
+// keyboard can be pressed again once it's done. For buttons people press
+// repeatedly, like Going and Interested.
 export function Button({
   variant = 'solid',
   type = 'button',
   className,
+  busy = false,
+  onClick,
   ...props
 }) {
   return (
-    <button type={type} className={classes(variant, className)} {...props} />
+    <button
+      type={type}
+      className={classes(variant, className)}
+      aria-disabled={busy || undefined}
+      onClick={(event) => {
+        if (busy) event.preventDefault()
+        else onClick?.(event)
+      }}
+      {...props}
+    />
   )
 }
 

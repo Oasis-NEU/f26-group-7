@@ -31,10 +31,11 @@ function renderButtons(auth = LOGGED_IN) {
   )
 }
 
-// Buttons are disabled while your current RSVP loads.
+// Buttons are busy (they ignore presses but keep focus) while your current
+// RSVP loads.
 async function button(name) {
   const found = screen.getByRole('button', { name })
-  await waitFor(() => expect(found).toBeEnabled())
+  await waitFor(() => expect(found).not.toHaveAttribute('aria-disabled'))
   return found
 }
 
