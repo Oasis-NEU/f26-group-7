@@ -17,6 +17,7 @@ import Avatar from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import FormError from '../ui/FormError'
 import Modal from '../ui/Modal'
+import ReportButton from '../ReportButton'
 import EventCard from './EventCard'
 import NewPoll from './NewPoll'
 import PlanHeader from './PlanHeader'
@@ -57,9 +58,17 @@ function Message({ message, sender, mine, showName, poll, people }) {
           )}
           {message.eventId !== null && <EventCard event={message.event} />}
         </div>
-        <span className="mt-0.5 text-xs text-muted">
+        <div className="mt-0.5 flex gap-3 text-xs text-muted">
           {formatTime(message.createdAt)}
-        </span>
+          {!mine && !poll && (
+            <ReportButton
+              kind="message"
+              targetId={message.id}
+              what="this message"
+              className="text-xs!"
+            />
+          )}
+        </div>
       </div>
     </li>
   )

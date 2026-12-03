@@ -91,9 +91,14 @@ function AccountArea() {
   )
 }
 
+// Only admins see Admin (and only they can use it: the database refuses
+// everyone else).
+const ADMIN_LINK = { to: '/admin', label: 'Admin' }
+
 export default function Header() {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const links = user ? [...PUBLIC_LINKS, ...ACCOUNT_LINKS] : PUBLIC_LINKS
+  if (profile?.role === 'admin') links.push(ADMIN_LINK)
 
   return (
     <header className="mx-auto max-w-content px-4 md:px-10">
