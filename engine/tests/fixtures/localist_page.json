@@ -6,6 +6,8 @@
         "title": "University Orchestra",
         "status": "live",
         "experience": "inperson",
+        "first_date": "2026-12-04",
+        "last_date": "2026-12-04",
         "location_name": "Example Concert Hall",
         "address": "Huntington Ave, Boston, MA 02115",
         "geo": {
@@ -44,6 +46,8 @@
         "title": "Workshop: Python for Poets",
         "status": "live",
         "experience": "virtual",
+        "first_date": "2026-12-05",
+        "last_date": "2026-12-05",
         "location_name": "",
         "address": "",
         "geo": {
@@ -82,13 +86,15 @@
         "title": "Prints on View",
         "status": "live",
         "experience": "inperson",
+        "first_date": "2026-11-20",
+        "last_date": "2026-12-20",
         "location_name": "Example Gallery",
         "address": "Huntington Ave, Boston, MA 02115",
         "geo": {
           "latitude": "42.3418",
           "longitude": "-71.0880"
         },
-        "free": false,
+        "free": true,
         "ticket_cost": null,
         "description_text": "About Prints on View.",
         "photo_url": "https://images.example/103.jpg",
@@ -104,9 +110,49 @@
         "event_instances": [
           {
             "event_instance": {
-              "id": 1003,
+              "id": 1033,
               "event_id": 103,
               "start": "2026-12-03T00:00:00-05:00",
+              "end": null,
+              "all_day": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "event": {
+        "id": 103,
+        "title": "Prints on View",
+        "status": "live",
+        "experience": "inperson",
+        "first_date": "2026-11-20",
+        "last_date": "2026-12-20",
+        "location_name": "Example Gallery",
+        "address": "Huntington Ave, Boston, MA 02115",
+        "geo": {
+          "latitude": "42.3418",
+          "longitude": "-71.0880"
+        },
+        "free": true,
+        "ticket_cost": null,
+        "description_text": "About Prints on View.",
+        "photo_url": "https://images.example/103.jpg",
+        "localist_url": "https://calendar.example.edu/event/103",
+        "filters": {
+          "event_types": [
+            {
+              "name": "Exhibition",
+              "id": 0
+            }
+          ]
+        },
+        "event_instances": [
+          {
+            "event_instance": {
+              "id": 1034,
+              "event_id": 103,
+              "start": "2026-12-04T00:00:00-05:00",
               "end": null,
               "all_day": true
             }
@@ -120,6 +166,8 @@
         "title": "Morning Sketch Club",
         "status": "live",
         "experience": "inperson",
+        "first_date": "2026-12-03",
+        "last_date": "2026-12-07",
         "location_name": "Example Studio",
         "address": "Huntington Ave, Boston, MA 02115",
         "geo": {
@@ -158,6 +206,8 @@
         "title": "Morning Sketch Club",
         "status": "live",
         "experience": "inperson",
+        "first_date": "2026-12-03",
+        "last_date": "2026-12-07",
         "location_name": "Example Studio",
         "address": "Huntington Ave, Boston, MA 02115",
         "geo": {
@@ -196,6 +246,8 @@
         "title": "Morning Sketch Club",
         "status": "live",
         "experience": "inperson",
+        "first_date": "2026-12-03",
+        "last_date": "2026-12-07",
         "location_name": "Example Studio",
         "address": "Huntington Ave, Boston, MA 02115",
         "geo": {
@@ -234,6 +286,8 @@
         "title": "Morning Sketch Club",
         "status": "live",
         "experience": "inperson",
+        "first_date": "2026-12-03",
+        "last_date": "2026-12-07",
         "location_name": "Example Studio",
         "address": "Huntington Ave, Boston, MA 02115",
         "geo": {
@@ -272,6 +326,8 @@
         "title": "Morning Sketch Club",
         "status": "live",
         "experience": "inperson",
+        "first_date": "2026-12-03",
+        "last_date": "2026-12-07",
         "location_name": "Example Studio",
         "address": "Huntington Ave, Boston, MA 02115",
         "geo": {
@@ -310,6 +366,8 @@
         "title": "Student Theater: A New Play",
         "status": "live",
         "experience": "inperson",
+        "first_date": "2026-12-06",
+        "last_date": "2026-12-06",
         "location_name": "Example Black Box",
         "address": "Huntington Ave, Boston, MA 02115",
         "geo": {
@@ -348,6 +406,8 @@
         "title": "CANCELED: Poetry Reading",
         "status": "live",
         "experience": "inperson",
+        "first_date": "2026-12-07",
+        "last_date": "2026-12-07",
         "location_name": "Example Library",
         "address": "Huntington Ave, Boston, MA 02115",
         "geo": {
@@ -379,12 +439,162 @@
           }
         ]
       }
+    },
+    {
+      "event": {
+        "id": 107,
+        "title": "Paintings of the Harbor",
+        "status": "live",
+        "experience": "inperson",
+        "first_date": "2026-11-01",
+        "last_date": "2027-02-28",
+        "location_name": "Example Art Museum",
+        "address": "Huntington Ave, Boston, MA 02115",
+        "geo": {
+          "latitude": "42.3418",
+          "longitude": "-71.0880"
+        },
+        "free": true,
+        "ticket_cost": null,
+        "description_text": "About Paintings of the Harbor.",
+        "photo_url": "https://images.example/107.jpg",
+        "localist_url": "https://calendar.example.edu/event/107",
+        "filters": {
+          "event_types": [
+            {
+              "name": "Exhibition",
+              "id": 0
+            }
+          ]
+        },
+        "event_instances": [
+          {
+            "event_instance": {
+              "id": 1073,
+              "event_id": 107,
+              "start": "2026-12-03T12:00:00-05:00",
+              "end": "2026-12-03T17:00:00-05:00",
+              "all_day": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "event": {
+        "id": 107,
+        "title": "Paintings of the Harbor",
+        "status": "live",
+        "experience": "inperson",
+        "first_date": "2026-11-01",
+        "last_date": "2027-02-28",
+        "location_name": "Example Art Museum",
+        "address": "Huntington Ave, Boston, MA 02115",
+        "geo": {
+          "latitude": "42.3418",
+          "longitude": "-71.0880"
+        },
+        "free": true,
+        "ticket_cost": null,
+        "description_text": "About Paintings of the Harbor.",
+        "photo_url": "https://images.example/107.jpg",
+        "localist_url": "https://calendar.example.edu/event/107",
+        "filters": {
+          "event_types": [
+            {
+              "name": "Exhibition",
+              "id": 0
+            }
+          ]
+        },
+        "event_instances": [
+          {
+            "event_instance": {
+              "id": 1074,
+              "event_id": 107,
+              "start": "2026-12-04T12:00:00-05:00",
+              "end": "2026-12-04T17:00:00-05:00",
+              "all_day": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "event": {
+        "id": 108,
+        "title": "24 Hour Access",
+        "status": "live",
+        "experience": "inperson",
+        "first_date": "2026-12-01",
+        "last_date": "2026-12-18",
+        "location_name": "Main Building",
+        "address": "Huntington Ave, Boston, MA 02115",
+        "geo": {
+          "latitude": "42.3418",
+          "longitude": "-71.0880"
+        },
+        "free": false,
+        "ticket_cost": null,
+        "description_text": "About 24 Hour Access.",
+        "photo_url": "https://images.example/108.jpg",
+        "localist_url": "https://calendar.example.edu/event/108",
+        "filters": {
+          "event_types": []
+        },
+        "event_instances": [
+          {
+            "event_instance": {
+              "id": 1083,
+              "event_id": 108,
+              "start": "2026-12-03T00:00:00-05:00",
+              "end": null,
+              "all_day": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "event": {
+        "id": 108,
+        "title": "24 Hour Access",
+        "status": "live",
+        "experience": "inperson",
+        "first_date": "2026-12-01",
+        "last_date": "2026-12-18",
+        "location_name": "Main Building",
+        "address": "Huntington Ave, Boston, MA 02115",
+        "geo": {
+          "latitude": "42.3418",
+          "longitude": "-71.0880"
+        },
+        "free": false,
+        "ticket_cost": null,
+        "description_text": "About 24 Hour Access.",
+        "photo_url": "https://images.example/108.jpg",
+        "localist_url": "https://calendar.example.edu/event/108",
+        "filters": {
+          "event_types": []
+        },
+        "event_instances": [
+          {
+            "event_instance": {
+              "id": 1084,
+              "event_id": 108,
+              "start": "2026-12-04T00:00:00-05:00",
+              "end": null,
+              "all_day": true
+            }
+          }
+        ]
+      }
     }
   ],
   "page": {
     "current": 1,
     "size": 100,
     "total": 1,
-    "total_items": 10
+    "total_items": 15
   }
 }

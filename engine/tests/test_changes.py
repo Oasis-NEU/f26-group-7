@@ -105,6 +105,21 @@ def test_back_to_the_original_plan_clears_the_change():
     assert saved["change_new_start"] is None
 
 
+def test_an_exhibitions_dates_just_update():
+    show = {"kind": "exhibition", "start_at": "2026-11-20T05:00:00+00:00", "ends_at": "2026-12-21T05:00:00+00:00"}
+    moved = {**show, "start_at": "2026-11-22T05:00:00+00:00", "ends_at": "2027-01-10T05:00:00+00:00"}
+    saved = apply_changes(row(**moved), stored(**show))
+    assert saved["change_type"] is None
+    assert saved["start_at"] == "2026-11-22T05:00:00+00:00"
+    assert saved["ends_at"] == "2027-01-10T05:00:00+00:00"
+
+
+def test_an_exhibition_can_still_move():
+    show = {"kind": "exhibition", "start_at": "2026-11-20T05:00:00+00:00"}
+    saved = apply_changes(row(**show, venue="Other Gallery"), stored(**show))
+    assert saved["change_type"] == "detour"
+
+
 # ── The report line ─────────────────────────────────────────────────────
 
 

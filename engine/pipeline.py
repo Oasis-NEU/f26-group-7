@@ -62,7 +62,20 @@ def finish(candidates, start, end, skipped):
         if when is None or when.tzinfo is None:
             skipped["start time has no time zone"] += 1
             continue
-        if not start <= when < end:
+
+        ends = _time(event.get("ends_at"))
+        if ends is not None and (ends.tzinfo is None or ends <= when):
+            ends = None  # The database only accepts an end after the start.
+
+        # An exhibition counts if it's on view at any point in the dates
+        # searched, even if it opened before them. Anything else must start
+        # in them.
+        kind = event.get("kind") or "event"
+        if kind == "exhibition":
+            if ends is None or ends <= start or when >= end:
+                skipped["outside the dates searched"] += 1
+                continue
+        elif not start <= when < end:
             skipped["outside the dates searched"] += 1
             continue
 
@@ -85,15 +98,13 @@ def finish(candidates, start, end, skipped):
             skipped["too far from our T stops"] += 1
             continue
 
-        ends = _time(event.get("ends_at"))
-        if ends is not None and (ends.tzinfo is None or ends <= when):
-            ends = None  # The database only accepts an end after the start.
         price_min, price_max, is_free = _prices(event)
 
         rows.append(
             {
                 "title": event["title"].strip(),
                 "niche": niche,
+                "kind": kind,
                 "description": _clean(event.get("description")),
                 "image_url": event.get("image_url"),
                 "venue": _clean(event.get("venue")),

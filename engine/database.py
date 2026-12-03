@@ -15,7 +15,7 @@ STORED_COLUMNS = (
 )
 
 # What's needed to spot saved events that vanished from their source.
-UPCOMING_COLUMNS = "source_id,title,start_at,change_type,change_new_start"
+UPCOMING_COLUMNS = "source_id,title,start_at,ends_at,kind,change_type,change_new_start"
 
 # A delayed event's new time can be days from its original one, which is
 # what start_at holds. Look this far either side, then check the real time.
@@ -72,18 +72,30 @@ def _actual_start(row):
 
 
 def load_upcoming(client, source, start, end):
-    """One source's saved events that really start between start and end
-    (the new time if delayed or early): the ones it should still list."""
-    rows = (
+    """One source's saved events it should still list: ones that really
+    start between start and end (the new time if delayed or early), and
+    exhibitions on view at any point in them."""
+    events = (
         client.table("events")
         .select(UPCOMING_COLUMNS)
         .eq("source", source)
+        .eq("kind", "event")
         .gte("start_at", (start - MARGIN).isoformat())
         .lt("start_at", (end + MARGIN).isoformat())
         .execute()
         .data
     )
-    return [row for row in rows if start <= _actual_start(row) < end]
+    exhibitions = (
+        client.table("events")
+        .select(UPCOMING_COLUMNS)
+        .eq("source", source)
+        .eq("kind", "exhibition")
+        .gt("ends_at", start.isoformat())
+        .lt("start_at", end.isoformat())
+        .execute()
+        .data
+    )
+    return [row for row in events if start <= _actual_start(row) < end] + exhibitions
 
 
 def mark_cancelled(client, source, source_ids):

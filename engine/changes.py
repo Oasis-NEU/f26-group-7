@@ -46,9 +46,11 @@ def apply_changes(row, stored):
             return None
         return row
 
+    # An exhibition's dates just update: there's no "delayed" for a show.
+    exhibition = row.get("kind") == "exhibition"
     saved = {
         **row,
-        "start_at": stored["start_at"],
+        "start_at": row["start_at"] if exhibition else stored["start_at"],
         "venue": stored["venue"],
         "address": stored["address"],
         "change_new_start": None,
@@ -59,7 +61,7 @@ def apply_changes(row, stored):
         return saved
 
     now, before = _time(row["start_at"]), _time(stored["start_at"])
-    if abs(now - before) >= SAME_TIME:
+    if not exhibition and abs(now - before) >= SAME_TIME:
         saved["change_type"] = "delayed" if now > before else "early"
         saved["change_new_start"] = row["start_at"]
         # The site moves the end by the same amount as the start, so keep

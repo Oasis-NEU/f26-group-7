@@ -189,6 +189,7 @@ def saved(source_id, hours=24, **extra):
         "source_id": source_id,
         "title": f"Event {source_id}",
         "start_at": (NOW + timedelta(hours=hours)).isoformat(),
+        "kind": "event",
         "change_type": None,
         "change_new_start": None,
         **extra,
@@ -249,4 +250,14 @@ def test_a_vanished_event_that_comes_back_is_restored():
     report = run.run_source(ALPHA_EVERYTHING, client, START, END, dry_run=False)
     assert client.rows[("alpha", "2")]["change_type"] is None
     assert 'Back to the original plan: "Vinyl swap"' in report.changes
+
+
+def test_a_vanished_exhibition_that_already_opened_is_marked_cancelled():
+    show = saved("show-1", hours=-24 * 10, kind="exhibition", ends_at=(NOW + timedelta(days=20)).isoformat())
+    closed = saved("show-2", hours=-24 * 30, kind="exhibition", ends_at=(NOW - timedelta(days=2)).isoformat())
+    client = FakeClient([show, closed])
+    run.run_source(ALPHA_EVERYTHING, client, START, END, dry_run=False)
+    assert client.rows[("alpha", "show-1")]["change_type"] == "cancelled"
+    # Already closed: not expected in the listing, so left alone.
+    assert client.rows[("alpha", "show-2")]["change_type"] is None
 

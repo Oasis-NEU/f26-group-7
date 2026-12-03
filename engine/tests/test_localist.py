@@ -71,9 +71,38 @@ def test_skips_online_only_events():
     assert c["skip"] == "online only"
 
 
-def test_skips_all_day_listings():
+def test_skips_all_day_listings_that_arent_shows():
+    copies = by_title(fetch(), "24 Hour Access")
+    assert len(copies) == 2
+    assert {c["skip"] for c in copies} == {"all-day listing (exhibitions, opening hours)"}
+
+
+def test_an_all_day_show_is_one_exhibition_for_its_whole_run():
     [c] = by_title(fetch(), "Prints on View")
-    assert c["skip"] == "all-day listing (exhibitions, opening hours)"
+    assert c["kind"] == "exhibition"
+    assert c["niche"] == "Galleries"
+    assert c["source_id"] == "event-103"
+    assert c["skip"] is None
+    # Midnight in Boston on its first day, to midnight after its last.
+    assert c["start_at"] == "2026-11-20T00:00:00-05:00"
+    assert c["ends_at"] == "2026-12-21T00:00:00-05:00"
+
+
+def test_a_show_listed_daily_at_noon_is_one_exhibition():
+    [c] = by_title(fetch(), "Paintings of the Harbor")
+    assert c["kind"] == "exhibition"
+    assert c["ends_at"] == "2027-03-01T00:00:00-05:00"
+
+
+def test_a_show_stays_an_exhibition_on_its_last_listed_day():
+    last_day = [e["event"] for e in PAGE["events"] if e["event"]["id"] == 107][0]
+    assert localist.is_exhibition(last_day)
+
+
+def test_a_one_day_gallery_event_is_not_an_exhibition():
+    show = [e["event"] for e in PAGE["events"] if e["event"]["id"] == 107][0]
+    talk = {**show, "title": "Gallery talk", "first_date": "2026-12-03", "last_date": "2026-12-03"}
+    assert not localist.is_exhibition(talk)
 
 
 def test_skips_events_listed_most_days():
@@ -114,14 +143,19 @@ def test_the_whole_page_through_the_pipeline():
     rows = finish(fetch(), START, END, skipped)
     assert [row["title"] for row in rows] == [
         "University Orchestra",
+        "Prints on View",
         "Student Theater: A New Play",
         "CANCELED: Poetry Reading",
+        "Paintings of the Harbor",
     ]
-    assert [row["niche"] for row in rows] == ["Live music", "Stage", "Books"]
+    assert [row["niche"] for row in rows] == ["Live music", "Galleries", "Stage", "Books", "Galleries"]
+    assert [row["kind"] for row in rows] == ["event", "exhibition", "event", "event", "exhibition"]
     assert rows[0]["stop"] == "Northeastern University"
-    assert rows[2]["change_type"] == "cancelled"
+    assert rows[3]["change_type"] == "cancelled"
+    # Opened before the dates searched, but still on view during them.
+    assert rows[1]["start_at"] < START.isoformat()
     assert skipped == Counter(
-        {"online only": 1, "all-day listing (exhibitions, opening hours)": 1, "repeats most days": 5}
+        {"online only": 1, "all-day listing (exhibitions, opening hours)": 2, "repeats most days": 5}
     )
 
 
@@ -143,13 +177,14 @@ def test_reads_every_page():
     get = FakeGet([first, second])
     candidates = CALENDAR.fetch(START, END, get=get, pause=lambda s: None)
     assert [params["page"] for _, params in get.calls] == [1, 2]
-    assert len(candidates) == len(PAGE["events"])
+    # 15 listings; the two shows' extra days fold into one each.
+    assert len(candidates) == 13
 
 
 def test_counts_repeats_across_pages():
-    # The 5 sketch club listings are split across two pages.
-    first = {"events": PAGE["events"][:5], "page": {"current": 1, "total": 2}}
-    second = {"events": PAGE["events"][5:], "page": {"current": 2, "total": 2}}
+    # The 5 sketch club listings (the 5th to 9th) are split across two pages.
+    first = {"events": PAGE["events"][:6], "page": {"current": 1, "total": 2}}
+    second = {"events": PAGE["events"][6:], "page": {"current": 2, "total": 2}}
     candidates = CALENDAR.fetch(START, END, get=FakeGet([first, second]), pause=lambda s: None)
     assert {c["skip"] for c in by_title(candidates, "Morning Sketch Club")} == {"repeats most days"}
 
