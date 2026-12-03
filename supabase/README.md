@@ -26,6 +26,7 @@ numbered and run in order, like commits for the database.
 | `0007_search_events.sql` | `search_events()`: one search for words (matching the start of words, so "rec" finds "records"), dates, niches, walking distance from a stop, and price, plus the `distance_m()` helper |
 | `0008_postponed.sql` | Allows `'postponed'` as a changed plan (off for now, new date to come), which the engine sets |
 | `0009_on_view.sql` | Exhibitions: `kind` (`'event'` or `'exhibition'`) and a search that finds an exhibition on any day it's on view |
+| `0010_friends.sql` | Friend requests (`friendships`), privacy for RSVPs (`can_see_rsvps()`: everyone logged in, friends, or only me), and `friend_suggestions()` |
 
 Before running `0008_postponed.sql`, run the read-only check at the top
 of the file: it confirms the name of the rule it replaces.
