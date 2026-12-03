@@ -65,8 +65,8 @@ If a file is in `migrations/` but not in this list, it hasn't been run yet.
 ## Sample data
 
 `seed.sql` adds about 50 made-up events over the next 30 days, plus two
-exhibitions on view for weeks, with dates
-counted from today, so they always show on the site. They cover every
+exhibitions on view for weeks, with dates counted from today, so they
+always show on the site. They cover every
 niche, stop and alert, a range of prices and walking distances, and three
 21+ events. Every row has `source = 'seed'`. Running the file again
 replaces the old sample rows with fresh dates and never touches real

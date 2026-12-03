@@ -36,7 +36,7 @@ npm run fetch-lines  # Re-download the T line shapes (only if the MBTA changes a
 
 Anyone can see:
 
-- `/` - event discovery: search, When, walking distance, price and niches, all kept in the address (`/?q=vinyl&when=weekend&niche=Records,Film&walk=10&near=Symphony&price=free`) so a filtered view can be shared. Logged in, a "For you" row shows events in your niches, closest to your home stop first. A small map shows the same events, with a link to `/explore`.
+- `/` - event discovery: search, When, walking distance, price and niches, all kept in the address (`/?q=vinyl&when=weekend&niche=Records,Film&walk=10&near=Symphony&price=free`) so a filtered view can be shared. Logged in, a "For you" row shows events in your niches, closest to your home stop first. Exhibitions are in their own "On view" row instead of the timetable. A small map shows the same events, with a link to `/explore`.
 - `/explore` - the full map: the same filters and address as `/`, with a map and a list that stay in step (pick a pin to mark its row, or "Show on map" to mark its pin). The walk filter is drawn as a circle.
 - `/events/:id` - one event: details, directions, calendar, sharing, and Going / Interested / Save when logged in
 - `/welcome`, `/login`, `/signup` - what Espial is, and email-and-password accounts
