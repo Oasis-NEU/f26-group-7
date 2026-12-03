@@ -38,7 +38,11 @@ function Chooser({ event }) {
   const [note, setNote] = useState('')
   const [sent, setSent] = useState(null) // { chatId, name }
 
-  const chats = inbox.data ?? []
+  // One-to-one chats only take messages between friends.
+  const friendIds = new Set((circle.data?.friends ?? []).map((f) => f.id))
+  const chats = (inbox.data ?? []).filter(
+    (chat) => chat.kind === 'group' || friendIds.has(chat.others[0]?.id),
+  )
   const directWith = new Set(
     chats.filter((c) => c.kind === 'direct').map((c) => c.others[0]?.id),
   )

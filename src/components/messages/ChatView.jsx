@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { dayLabel, formatTime, shortDate } from '../../lib/dates'
 import { MAX_MESSAGE, messagesByDay } from '../../lib/messages'
 import { useAuth } from '../../lib/useAuth'
-import { useMyCircle } from '../../lib/useFriends'
+import { useConnection, useMyCircle } from '../../lib/useFriends'
 import {
   useAddToGroup,
   useChat,
@@ -180,6 +180,22 @@ function GroupActions({ chat }) {
   )
 }
 
+// The box to write in, or, in a one-to-one chat with someone who isn't your
+// friend any more, why there isn't one (the database won't take the
+// message either).
+function Reply({ chatId, kind, other }) {
+  const link = useConnection(other?.id)
+  if (kind === 'direct' && other && link !== null && link !== 'friends') {
+    return (
+      <p className="mt-4 border-2 border-dashed border-rule-light px-4 py-3 text-[15px]">
+        You and {nameOf(other)} aren’t friends any more, so you can’t send
+        messages here.
+      </p>
+    )
+  }
+  return <Composer chatId={chatId} />
+}
+
 // One chat: who's in it, its messages by day, and a box to write in. New
 // messages appear as they arrive, and the chat is marked read while open.
 export default function ChatView({ chatId }) {
@@ -272,7 +288,7 @@ export default function ChatView({ chatId }) {
         </div>
       )}
 
-      <Composer chatId={chatId} />
+      <Reply chatId={chatId} kind={kind} other={others[0]} />
     </section>
   )
 }

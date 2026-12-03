@@ -196,6 +196,22 @@ check("Once read, that chat has nothing unread", inbox.get(direct) == 0)
 check("The other chat keeps its unread count", inbox.get(group, 0) > 0)
 admin.table("messages").delete().eq("id", sent).execute()
 
+print("Unfriending")
+# Ana and Ben are friends (Ana asked). Ana unfriends Ben for these checks;
+# they're friends again at the end.
+ana.table("friendships").delete().eq("requester_id", ID["ana"]).eq("addressee_id", ID["ben"]).execute()
+check("Once unfriended, Ana can't message Ben one-to-one", refused(lambda: send(ana, direct, "ana")))
+check("...and Ben can't message Ana there either", refused(lambda: send(ben, direct, "ben")))
+check("They can still read their old messages", len(chat_messages(ana, direct)) > 0)
+check("Ana can't start a new chat with Ben", refused(lambda: ana.rpc("start_direct", {"other": ID["ben"]}).execute()))
+in_group = send(ana, group, "ana", "Rule check: still in the group").data[0]["id"]
+check("Ana can still post in a group they're both in", in_group is not None)
+admin.table("messages").delete().eq("id", in_group).execute()
+admin.table("friendships").insert({"requester_id": ID["ana"], "addressee_id": ID["ben"], "status": "accepted"}).execute()
+again = send(ana, direct, "ana", "Rule check: friends again").data[0]["id"]
+check("Friends again, Ana can message Ben", again is not None)
+admin.table("messages").delete().eq("id", again).execute()
+
 failed = results.count(False)
 print(f"\n{len(results) - failed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

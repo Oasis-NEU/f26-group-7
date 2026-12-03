@@ -28,6 +28,7 @@ numbered and run in order, like commits for the database.
 | `0009_on_view.sql` | Exhibitions: `kind` (`'event'` or `'exhibition'`) and a search that finds an exhibition on any day it's on view |
 | `0010_friends.sql` | Friend requests (`friendships`), privacy for RSVPs (`can_see_rsvps()`: everyone logged in, friends, or only me), and `friend_suggestions()` |
 | `0011_conversations.sql` | Chats: replaces the empty one-to-one `messages` with `conversations`, `conversation_members` and `messages` (1-on-1 and groups, between friends), unread counts, shared events, and live updates |
+| `0012_friends_only_messages.sql` | One-to-one chats only accept messages while the two people are still friends (`can_post()`), so unfriending stops someone's messages |
 
 Before running `0008_postponed.sql`, run the read-only check at the top
 of the file: it confirms the name of the rule it replaces.
@@ -133,6 +134,7 @@ privacy and chat rule against the real database. Both need migrations
 ```bash
 engine/.venv/bin/python supabase/sample_people.py           # make them (again)
 engine/.venv/bin/python supabase/check_rules.py             # PASS or FAIL per rule
+node supabase/check_live.js                                 # live updates only reach chat members
 engine/.venv/bin/python supabase/sample_people.py --remove  # delete them
 ```
 
