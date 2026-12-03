@@ -84,6 +84,9 @@ function Chooser({ event }) {
     )
   }
   if (inbox.isPending || circle.isPending) return <p>Loading your chats…</p>
+  if (inbox.isError || circle.isError) {
+    return <p>Your chats didn’t load. Try again.</p>
+  }
   if (chats.length === 0 && friends.length === 0) {
     return (
       <p>

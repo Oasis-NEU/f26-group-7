@@ -271,6 +271,18 @@ describe('MakePlan', () => {
   })
 })
 
+describe('MakePlan when friends don’t load', () => {
+  it('says so, instead of "find some"', async () => {
+    fetchMyCircle.mockRejectedValue(new Error('Failed to fetch'))
+    show(<MakePlan event={concert} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Make a plan' }))
+    expect(
+      await screen.findByText('Your friends didn’t load. Try again.'),
+    ).toBeVisible()
+    expect(screen.queryByText(/Find some/)).toBeNull()
+  })
+})
+
 describe('FriendsActivity', () => {
   it('shows what friends are going to', async () => {
     fetchFriendsActivity.mockResolvedValue([

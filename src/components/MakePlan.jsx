@@ -41,6 +41,7 @@ function PlanForm({ event }) {
   }
 
   if (circle.isPending) return <p>Loading your friends…</p>
+  if (circle.isError) return <p>Your friends didn’t load. Try again.</p>
   if (friends.length === 0) {
     return (
       <p>

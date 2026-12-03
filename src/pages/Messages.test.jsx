@@ -354,6 +354,15 @@ describe('Share in a chat', () => {
     expect(await screen.findByText('Sent to Fenway crew.')).toBeVisible()
   })
 
+  it('says so when your chats don’t load', async () => {
+    fetchInbox.mockRejectedValue(new Error('Failed to fetch'))
+    show(<ShareInChat event={concert} />, '/events/7')
+    fireEvent.click(screen.getByRole('button', { name: 'Share in a chat' }))
+    expect(
+      await screen.findByText('Your chats didn’t load. Try again.'),
+    ).toBeVisible()
+  })
+
   it('says what was shared when there is no note', async () => {
     show(<ShareInChat event={concert} />, '/events/7')
     fireEvent.click(screen.getByRole('button', { name: 'Share in a chat' }))
