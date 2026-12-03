@@ -119,8 +119,9 @@ export default function Privacy() {
           <Section id="sources" title="Where events come from">
             <ul className="grid list-disc gap-2 pl-5">
               <li>
-                The public event calendars of Northeastern, MassArt, Suffolk and
-                Emmanuel. Each event links back to its calendar.
+                The public event calendars of Northeastern, MassArt, Suffolk,
+                Emmanuel and Boston University. Each event links back to its
+                calendar.
               </li>
               <li>
                 Ticketmaster’s Discovery API, once it’s switched on. Those
