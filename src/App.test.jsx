@@ -7,6 +7,7 @@ import { searchEvents } from './lib/events'
 import { fetchMyUpcoming } from './lib/myEvents'
 import { fetchTrending } from './lib/trending'
 import { AuthContext } from './lib/useAuth'
+import { axeProblems } from './test/axe'
 
 // Fake Supabase and events, so tests never use the network. There are
 // no events, so every event page is "not on the schedule".
@@ -389,6 +390,7 @@ describe('pages that need an account', () => {
       ).toHaveAttribute('href', '/events/9')
       expect(within(section).getByText('You like Records')).toBeVisible()
       expect(within(section).getByText(/min from Symphony/)).toBeVisible()
+      expect(await axeProblems()).toEqual([])
     })
 
     it('shows what’s trending near your stop, with counts', async () => {
@@ -506,5 +508,35 @@ describe('header', () => {
   it('hides the nav on login and signup screens', async () => {
     visit('/login')
     expect(screen.queryByRole('link', { name: 'Explore' })).toBeNull()
+  })
+})
+
+// Every page, as visitors, members and admins see it (with no data, so
+// the empty states are checked too). See src/test/axe.js.
+describe('accessibility', () => {
+  it.each([
+    ['/', LOGGED_OUT],
+    ['/explore', LOGGED_OUT],
+    ['/events/12', LOGGED_OUT],
+    ['/u/aidan', LOGGED_OUT],
+    ['/welcome', LOGGED_OUT],
+    ['/login', LOGGED_OUT],
+    ['/signup', LOGGED_OUT],
+    ['/no-such-page', LOGGED_OUT],
+    ['/', LOGGED_IN],
+    ['/messages', LOGGED_IN],
+    ['/friends', LOGGED_IN],
+    ['/profile', LOGGED_IN],
+    ['/notifications', LOGGED_IN],
+    ['/settings', LOGGED_IN],
+    ['/events/new', LOGGED_IN],
+    ['/admin', ADMIN],
+    ['/onboarding', NOT_ONBOARDED],
+  ])('finds no problems on %s', async (path, auth) => {
+    visit(path, auth)
+    await screen.findByRole('heading', { level: 1 })
+    // Let the page's data (all faked) arrive.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(await axeProblems()).toEqual([])
   })
 })

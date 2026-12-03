@@ -28,6 +28,7 @@ import {
 } from '../lib/messages'
 import { AuthContext } from '../lib/useAuth'
 import Messages from './Messages'
+import { axeProblems } from '../test/axe'
 
 vi.mock('../lib/supabase', () => ({ supabase: {} }))
 vi.mock('../lib/friends', async (importOriginal) => ({
@@ -223,6 +224,7 @@ describe('a chat', () => {
     show(undefined, '/messages/1')
     expect(await screen.findByText('Are you going to this one?')).toBeVisible()
     expect(screen.getByText('Yes!')).toBeVisible()
+    expect(await axeProblems()).toEqual([])
     expect(
       screen.getByText('This event isn’t available any more.'),
     ).toBeVisible()

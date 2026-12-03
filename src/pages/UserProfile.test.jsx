@@ -12,6 +12,7 @@ import {
 } from '../lib/friends'
 import { AuthContext } from '../lib/useAuth'
 import UserProfile from './UserProfile'
+import { axeProblems } from '../test/axe'
 
 vi.mock('../lib/supabase', () => ({ supabase: {} }))
 vi.mock('../lib/friends', async (importOriginal) => ({
@@ -100,6 +101,7 @@ describe('UserProfile', () => {
     expect(
       screen.getByRole('link', { name: 'Jazz Ensemble in Concert' }),
     ).toBeVisible()
+    expect(await axeProblems()).toEqual([])
   })
 
   it('says so when they haven’t shared their plans, without saying how', async () => {

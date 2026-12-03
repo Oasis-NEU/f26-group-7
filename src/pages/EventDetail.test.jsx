@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchEvent } from '../lib/events'
 import EventDetail from './EventDetail'
+import { axeProblems } from '../test/axe'
 
 vi.mock('../lib/supabase', () => ({ supabase: {} }))
 vi.mock('../lib/events', () => ({
@@ -80,6 +81,7 @@ describe('EventDetail', () => {
     expect(
       screen.getByRole('link', { name: 'Add to Google Calendar' }),
     ).toBeVisible()
+    expect(await axeProblems()).toEqual([])
   })
 
   it('links to the original listing when there is one', async () => {
