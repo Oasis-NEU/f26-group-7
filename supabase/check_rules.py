@@ -330,6 +330,7 @@ ana.table("rsvps").update({"status": "interested"}).eq("user_id", ID["ana"]).eq(
 ana.table("rsvps").update({"status": "going"}).eq("user_id", ID["ana"]).eq("event_id", target).execute()
 check("Switching to Going again doesn't notify twice", len(notes(admin, "ben", kind="friend_going", actor_id=ID["ana"], event_id=target)) == 1)
 admin.table("rsvps").delete().eq("user_id", ID["ana"]).eq("event_id", target).execute()
+admin.table("notifications").delete().eq("kind", "friend_going").eq("actor_id", ID["ana"]).eq("event_id", target).execute()
 
 # Cleo (Only me) going never notifies, even her friend Ben.
 shared = next(e for e in into("ben") if e not in into("cleo"))
@@ -453,8 +454,12 @@ group_note = ben.table("messages").insert({"conversation_id": CHATS["group"], "s
 check("Group chats they're both in carry on", len(group_note) == 1)
 admin.table("messages").delete().eq("id", group_note[0]["id"]).execute()
 target = next(e for e in into("ben") if e not in into("ana"))
+told_before = len(notes(admin, "ben", kind="friend_going", actor_id=ID["ana"], event_id=target))
 ana.table("rsvps").insert({"user_id": ID["ana"], "event_id": target, "status": "going"}).execute()
-check("Ben isn't told when Ana's going to something he's into", notes(admin, "ben", kind="friend_going", actor_id=ID["ana"], event_id=target) == [])
+check(
+    "Ben isn't told when Ana's going to something he's into",
+    len(notes(admin, "ben", kind="friend_going", actor_id=ID["ana"], event_id=target)) == told_before,
+)
 admin.table("rsvps").delete().eq("user_id", ID["ana"]).eq("event_id", target).execute()
 admin.table("friendships").delete().eq("requester_id", ID["ana"]).eq("addressee_id", ID["ben"]).execute()
 check("Ben can't remove Ana's block", nothing(lambda: ben.table("blocks").delete().eq("blocker_id", ID["ana"]).execute()))

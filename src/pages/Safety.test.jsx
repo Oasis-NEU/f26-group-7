@@ -272,6 +272,13 @@ describe('the admin page', () => {
     ).toBeVisible()
   })
 
+  it('says when there have only been dry runs', async () => {
+    fetchEngineRuns.mockResolvedValue([run(3, { dry_run: true })])
+    show(<Admin />, { auth: ADMIN })
+    expect(await screen.findByText(/Only dry runs so far/)).toBeVisible()
+    expect(screen.queryByText('All sources OK.')).toBeNull()
+  })
+
   it('takes down a reported event, or dismisses a report', async () => {
     show(<Admin />, { auth: ADMIN })
     expect(await screen.findByText('You’re the worst.')).toBeVisible()

@@ -152,9 +152,11 @@ function Engine() {
     body = (
       <>
         <p className="mb-4 font-bold" role="status">
-          {warnings === 0
-            ? 'All sources OK.'
-            : `${warnings} ${warnings === 1 ? 'source needs' : 'sources need'} a look.`}
+          {health.length === 0
+            ? 'Only dry runs so far. Health counts real runs (7am and 7pm).'
+            : warnings === 0
+              ? 'All sources OK.'
+              : `${warnings} ${warnings === 1 ? 'source needs' : 'sources need'} a look.`}
         </p>
         <ul className="grid gap-3" aria-label="Each source’s latest run">
           {health.map(({ source, run, warning }) => (
