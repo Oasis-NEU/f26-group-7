@@ -180,6 +180,8 @@ pending = admin.table("events").select("id").neq("status", "published").limit(1)
 if pending:
     check("Ana can't share an event that isn't published", refused(lambda: send(ana, direct, "ana", "Look", pending[0]["id"])))
 
+# A new message in each chat, so both start with something unread.
+in_group = send(ben, group, "ben", "Rule check: unread in the group").data[0]["id"]
 before = ana.rpc("unread_total").execute().data
 sent = send(ben, direct, "ben", "Rule check: unread").data[0]["id"]
 check("A new message from Ben adds one to Ana's unread count", ana.rpc("unread_total").execute().data == before + 1)
@@ -194,7 +196,7 @@ check("Marking a chat read only changes your own row", [row["user_id"] for row i
 inbox = {row["id"]: row["unread"] for row in ana.rpc("my_conversations").execute().data}
 check("Once read, that chat has nothing unread", inbox.get(direct) == 0)
 check("The other chat keeps its unread count", inbox.get(group, 0) > 0)
-admin.table("messages").delete().eq("id", sent).execute()
+admin.table("messages").delete().in_("id", [sent, in_group]).execute()
 
 print("Unfriending")
 # Ana and Ben are friends (Ana asked). Ana unfriends Ben for these checks;
