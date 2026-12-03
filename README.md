@@ -38,7 +38,8 @@ Anyone can see:
 
 - `/` - event discovery: search, When, walking distance, price and niches, all kept in the address (`/?q=vinyl&when=weekend&niche=Records,Film&walk=10&near=Symphony&price=free`) so a filtered view can be shared. Logged in, a "For you" row shows events in your niches, closest to your home stop first. Exhibitions are in their own "On view" row instead of the timetable. A small map shows the same events, with a link to `/explore`.
 - `/explore` - the full map: the same filters and address as `/`, with a map and a list that stay in step (pick a pin to mark its row, or "Show on map" to mark its pin). The walk filter is drawn as a circle.
-- `/events/:id` - one event: details, directions, calendar, sharing, and Going / Interested / Save when logged in
+- `/events/:id` - one event: details, directions, calendar, sharing, and Going / Interested / Save when logged in, with the friends who are going
+- `/u/:username` - someone's public profile, a friend button, and the events they're going to when their privacy lets you see them
 - `/welcome`, `/login`, `/signup` - what Espial is, and email-and-password accounts
 - `/styleguide` - every color, component and form control
 
@@ -46,9 +47,12 @@ Need an account (logged-out visitors are sent to `/login`, then back):
 
 - `/onboarding` - name, username, niches, home stop and school; required once before anything else
 - `/profile` - your profile and your upcoming Going, Interested and Saved events
+- `/friends` - friend requests, your friends, finding people by name or school, and people you might know
 - `/settings` - edit your profile, photo, preferences and privacy; log out
 
-Placeholders, each built in a later roadmap step: `/u/:username` (public), and `/events/new`, `/messages`, `/friends`, `/notifications`, `/admin` (account needed).
+Placeholders, each built in a later roadmap step: `/events/new`, `/messages`, `/notifications`, `/admin` (account needed).
+
+**Privacy.** Your RSVPs (Going and Interested) are shown to the people your privacy setting allows: everyone logged in, your friends (the default), or only you. Saved events and friend lists are always private. The database enforces this (migration 0010), and `supabase/check_rules.py` checks it.
 
 Who's logged in comes from `useAuth()` in `src/lib/useAuth.js`; the route guards are in `src/components/Guards.jsx`. Data that changes (searches, an event, your RSVPs) loads through TanStack Query; the hooks are in `src/lib/useEventSearch.js`, `src/lib/useEvent.js` and `src/lib/useMyEvents.js`. The filters are read from and written to the address in `src/lib/filters.js`, and searches run in the database through `search_events()` (migration 0007).
 

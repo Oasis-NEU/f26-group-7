@@ -6,6 +6,7 @@ import EmptyState from '../components/ui/EmptyState'
 import FormError from '../components/ui/FormError'
 import { logOut } from '../lib/auth'
 import { useAuth } from '../lib/useAuth'
+import { useMyCircle } from '../lib/useFriends'
 import { useMyUpcoming } from '../lib/useMyEvents'
 
 // Going, Interested and Saved, each only when it has something in it.
@@ -50,6 +51,7 @@ function UpcomingEvents() {
 // friends.
 export default function Profile() {
   const { profile } = useAuth()
+  const circle = useMyCircle()
   const [error, setError] = useState(null)
 
   async function handleLogOut() {
@@ -101,6 +103,9 @@ export default function Profile() {
 
       <div className="mt-8 flex flex-wrap gap-3">
         <ButtonLink to="/settings">Edit profile</ButtonLink>
+        <ButtonLink to="/friends" variant="outline">
+          Friends{circle.data && ` (${circle.data.friends.length})`}
+        </ButtonLink>
         <Button variant="outline" onClick={handleLogOut}>
           Log out
         </Button>

@@ -25,6 +25,18 @@ vi.mock('./components/EventMap', () => ({
     </div>
   ),
 }))
+// Fake friends data: nobody, no requests. The real helpers (connection,
+// suggestionReason...) stay.
+vi.mock('./lib/friends', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchMyCircle: vi.fn(() =>
+    Promise.resolve({ friendships: [], friends: [], received: [], sent: [] }),
+  ),
+  fetchPersonByUsername: vi.fn(() => Promise.resolve(null)),
+  fetchSuggestions: vi.fn(() => Promise.resolve([])),
+  fetchFriendsGoing: vi.fn(() => Promise.resolve([])),
+  searchPeople: vi.fn(() => Promise.resolve([])),
+}))
 vi.mock('./lib/myEvents', () => ({
   fetchMyUpcoming: vi.fn(() =>
     Promise.resolve({ going: [], interested: [], saved: [] }),
@@ -181,9 +193,14 @@ describe('pages anyone can see', () => {
     ).toBeVisible()
   })
 
-  it('reads a username out of the address', () => {
+  it('says so when there is no one with that username', async () => {
     visit('/u/aidan')
-    expect(pageTitle()).toBe('@aidan')
+    expect(
+      await screen.findByRole('heading', { name: 'No one by that name' }),
+    ).toBeVisible()
+    expect(
+      screen.getByText('There’s no one called @aidan on Espial.'),
+    ).toBeVisible()
   })
 
   it('shows the not-found page for unknown addresses', () => {

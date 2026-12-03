@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import AlertChip from '../components/AlertChip'
 import { ArrowUpRightIcon } from '../components/Icons'
 import LineBadge from '../components/LineBadge'
+import FriendsGoing from '../components/FriendsGoing'
 import RsvpButtons from '../components/RsvpButtons'
 import { Button, ButtonLink } from '../components/ui/Button'
 import { downloadIcs, googleCalendarUrl } from '../lib/calendar'
@@ -162,6 +163,8 @@ export default function EventDetail() {
             <Fact label="Price">{priceText(event.price, event.isFree)}</Fact>
             <Fact label="Going">{event.going} going</Fact>
           </dl>
+
+          <FriendsGoing eventId={event.id} />
 
           {event.description && (
             <p className="mt-6 max-w-2xl text-lg">{event.description}</p>
