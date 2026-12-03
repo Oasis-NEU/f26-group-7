@@ -563,7 +563,7 @@ check("...and your profile, saves and requests", all(
     for table, column in (("profiles", "id"), ("saves", "user_id"), ("friendships", "requester_id"))
 ))
 check("...and leaves everyone else alone", len(admin.table("profiles").select("id").in_("id", list(ID.values())).execute().data) == len(ID))
-admin.table("notifications").delete().eq("user_id", ID["cleo"]).is_("actor_id", "null").eq("kind", "friend_request").execute()
+# (The request's notice to Cleo went with the account: it points at it.)
 
 failed = results.count(False)
 print(f"\n{len(results) - failed} passed, {failed} failed")
