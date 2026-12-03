@@ -51,3 +51,39 @@ def test_connect_names_the_missing_keys(monkeypatch):
     monkeypatch.setattr(settings, "SUPABASE_SECRET_KEY", None)
     with pytest.raises(RuntimeError, match="SUPABASE_SECRET_KEY missing from engine/.env"):
         database.connect()
+
+
+def test_records_each_sources_report():
+    from collections import Counter
+    from datetime import datetime, timezone
+
+    from run import Report
+
+    started = datetime(2026, 11, 23, 12, tzinfo=timezone.utc)
+    reports = [
+        Report("alpha", fetched=3, new=2, updated=1, changes=["Cancelled: x"], skipped=Counter({"past": 2})),
+        Report("beta", error="API down"),
+    ]
+    client = FakeClient()
+    database.record_runs(client, reports, started, dry_run=True)
+    alpha, beta = client.inserted["engine_runs"]
+    assert alpha == {
+        "source": "alpha",
+        "started_at": "2026-11-23T12:00:00+00:00",
+        "dry_run": True,
+        "fetched": 3,
+        "kept": 3,
+        "added": 2,
+        "updated": 1,
+        "changes": ["Cancelled: x"],
+        "skipped": {"past": 2},
+        "error": None,
+        "not_set_up": None,
+    }
+    assert beta["error"] == "API down" and beta["kept"] == 0
+
+
+def test_records_nothing_when_nothing_ran():
+    client = FakeClient()
+    database.record_runs(client, [], None, dry_run=False)
+    assert client.requests == []

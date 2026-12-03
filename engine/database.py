@@ -104,3 +104,26 @@ def mark_cancelled(client, source, source_ids):
     for ids in _batches(list(source_ids)):
         client.table("events").update(cancelled).eq("source", source).in_("source_id", ids).execute()
 
+
+
+def record_runs(client, reports, started, dry_run):
+    """Write each source's report to engine_runs (migration 0015), so the
+    site's /admin page can show how the engine is doing."""
+    rows = [
+        {
+            "source": report.name,
+            "started_at": started.isoformat(),
+            "dry_run": dry_run,
+            "fetched": report.fetched,
+            "kept": report.new + report.updated,
+            "added": report.new,
+            "updated": report.updated,
+            "changes": report.changes,
+            "skipped": dict(report.skipped),
+            "error": report.error,
+            "not_set_up": report.not_set_up,
+        }
+        for report in reports
+    ]
+    if rows:
+        client.table("engine_runs").insert(rows).execute()

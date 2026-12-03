@@ -10,8 +10,9 @@ def _time(text):
 
 
 class FakeQuery:
-    def __init__(self, client):
+    def __init__(self, client, table):
         self.client = client
+        self.table = table
         self.checks = []  # (column, test) pairs every matching row passes
         self.action = None
 
@@ -48,6 +49,10 @@ class FakeQuery:
         self.action = ("update", values)
         return self
 
+    def insert(self, rows):
+        self.action = ("insert", self.table, rows)
+        return self
+
     def _matching(self):
         return [
             row
@@ -58,6 +63,10 @@ class FakeQuery:
     def execute(self):
         self.client.requests.append(self.action)
         kind = self.action[0]
+        if kind == "insert":
+            _, table, rows = self.action
+            self.client.inserted.setdefault(table, []).extend(rows)
+            return SimpleNamespace(data=rows)
         if kind == "upsert":
             _, rows, _ = self.action
             for row in rows:
@@ -77,10 +86,12 @@ class FakeClient:
         # Saved rows by (source, source_id).
         self.rows = {(row["source"], row["source_id"]): dict(row) for row in rows}
         self.requests = []
+        # Rows added to other tables (engine_runs), by table.
+        self.inserted = {}
 
     def table(self, name):
-        assert name == "events"
-        return FakeQuery(self)
+        assert name in ("events", "engine_runs")
+        return FakeQuery(self, name)
 
     def upserts(self):
         return [request for request in self.requests if request[0] == "upsert"]
