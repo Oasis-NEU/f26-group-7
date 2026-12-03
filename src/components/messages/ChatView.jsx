@@ -30,16 +30,23 @@ function Message({ message, sender, mine, showName }) {
           size="sm"
         />
       )}
-      <div className={`grid max-w-[80%] ${mine ? 'justify-items-end' : ''}`}>
+      {/* At most 80% of the chat's width, so long messages wrap. min-w-0
+          lets it shrink below its longest word; that word then breaks. */}
+      <div
+        className={`flex max-w-[80%] min-w-0 flex-col ${mine ? 'items-end' : 'items-start'}`}
+      >
         {showName && !mine && (
           <span className="text-xs font-bold">
             {sender ? nameOf(sender) : 'Someone who left'}
           </span>
         )}
         <div
-          className={`border-2 border-ink px-3 py-2 ${mine ? 'bg-ink text-on-ink' : ''}`}
+          className={`max-w-full min-w-0 border-2 border-ink px-3 py-2 ${mine ? 'bg-ink text-on-ink' : ''}`}
         >
-          <p className="break-words whitespace-pre-wrap">{message.body}</p>
+          {/* Keeps line breaks, and breaks a long link or word anywhere. */}
+          <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">
+            {message.body}
+          </p>
           {message.eventId !== null && <EventCard event={message.event} />}
         </div>
         <span className="mt-0.5 text-xs text-muted">
@@ -81,7 +88,7 @@ function Composer({ chatId }) {
               form.current.requestSubmit()
             }
           }}
-          className="min-h-12 flex-1 resize-y border-2 border-ink bg-transparent px-3 py-2"
+          className="min-h-12 min-w-0 flex-1 resize-y border-2 border-ink bg-transparent px-3 py-2"
         />
         <Button type="submit" disabled={!body.trim() || send.isPending}>
           Send
@@ -242,7 +249,7 @@ export default function ChatView({ chatId }) {
         <p className="text-[15px]">No messages yet. Say hi.</p>
       )}
       {messages.data && messages.data.length > 0 && (
-        <div className="grid max-h-[60vh] gap-6 overflow-y-auto pr-1">
+        <div className="grid max-h-[50vh] gap-6 overflow-y-auto pr-1 lg:max-h-[60vh]">
           {messagesByDay(messages.data).map((day) => (
             <section key={day.date.toDateString()} className="grid gap-3">
               <h3 className="text-center text-xs font-bold text-muted">
