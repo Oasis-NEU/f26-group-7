@@ -10,9 +10,12 @@ From the top of the repo:
 
 import argparse
 import sys
+import time
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+
+import requests
 
 import database
 import settings
@@ -74,19 +77,44 @@ def run_source(source, client, start, end, dry_run):
         # still listed but now filtered out is left alone.
         if getattr(source, "LISTS_EVERYTHING", False) and client:
             listed = {candidate["source_id"] for candidate in candidates}
+            upcoming = database.load_upcoming(client, source.NAME, start, end)
             gone = [
                 row
-                for row in database.load_upcoming(client, source.NAME, start, end)
+                for row in upcoming
                 if row["source_id"] not in listed and row["change_type"] != "cancelled"
             ]
-            report.changes += [f'Gone from the source (marked cancelled): "{row["title"]}"' for row in gone]
-            if gone and not dry_run:
-                database.mark_cancelled(client, source.NAME, [row["source_id"] for row in gone])
+            doubt = _doubt(gone, upcoming, listed)
+            if doubt:
+                # Far more likely a hiccup at the source than a wave of
+                # cancellations: wrongly cancelling would alert everyone
+                # going. The next run checks again.
+                report.changes.append(f"Skipped the cancel check: {doubt}")
+            else:
+                report.changes += [f'Gone from the source (marked cancelled): "{row["title"]}"' for row in gone]
+                if gone and not dry_run:
+                    database.mark_cancelled(client, source.NAME, [row["source_id"] for row in gone])
     except NotSetUp as reason:
         report.not_set_up = str(reason)
     except Exception as error:  # noqa: BLE001 (one source failing mustn't stop the rest)
         report.error = str(error) or type(error).__name__
     return report
+
+
+# At least this many events, and more than this share of a source's
+# upcoming ones, vanishing at once looks like a broken listing.
+MANY_GONE = 5
+GONE_SHARE = 0.3
+
+
+def _doubt(gone, upcoming, listed):
+    """Why the listing can't be trusted to mean "cancelled", or None."""
+    if not gone:
+        return None
+    if not listed:
+        return f"the source listed nothing, but {len(gone)} saved events are coming up"
+    if len(gone) >= MANY_GONE and len(gone) > GONE_SHARE * len(upcoming):
+        return f"{len(gone)} of {len(upcoming)} saved events vanished at once"
+    return None
 
 
 def _day(moment):
@@ -128,6 +156,35 @@ def format_report(reports, start, end, dry_run, note=None):
     return "\n".join(lines)
 
 
+# After the Mac wakes, Wi-Fi can take a minute to come back: look for the
+# database every WAIT_EVERY seconds, up to WAIT_TRIES times, before starting.
+WAIT_TRIES = 12
+WAIT_EVERY = 15
+
+# With --retry, sources that failed get one more try this much later.
+RETRY_AFTER = timedelta(minutes=10)
+
+
+def _wait_for_network(get=requests.get, pause=time.sleep):
+    """Wait until the database answers (any answer will do), up to about 3
+    minutes. True once it does; False if it never did."""
+    if not settings.SUPABASE_URL:
+        return True  # nothing to wait for; connecting explains what's missing
+    for attempt in range(WAIT_TRIES):
+        if attempt:
+            pause(WAIT_EVERY)
+        try:
+            get(settings.SUPABASE_URL, timeout=10)
+            return True
+        except requests.RequestException:
+            continue
+    return False
+
+
+def _sleep(seconds):
+    time.sleep(seconds)
+
+
 def _now():
     """The current time. Tests swap this for a fixed time, so they give the
     same answer on any day."""
@@ -138,22 +195,49 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Fetch, judge and save events.")
     parser.add_argument("--dry-run", action="store_true", help="do everything except save")
     parser.add_argument("--source", choices=[s.NAME for s in SOURCES], help="run just one source")
+    parser.add_argument(
+        "--retry",
+        action="store_true",
+        help="wait for the network first, and try failed sources again 10 minutes later (the schedule uses this)",
+    )
     args = parser.parse_args(argv)
     sources = [s for s in SOURCES if args.source in (None, s.NAME)]
 
-    note = None
+    notes = []
+    if args.retry and not _wait_for_network():
+        notes.append("The network was still down after 3 minutes.")
     try:
         client = database.connect()
+        database.check_columns(client)
     except Exception as error:  # noqa: BLE001
         if not args.dry_run:
-            print(f"Can't save: {error}. (A dry run works without Supabase.)")
+            print(" ".join(notes + [f"Can't save: {error}. (A dry run works without Supabase.)"]) + "\n", flush=True)
             return 1
         client = None
-        note = f"No database ({error}), so every event counts as new."
+        notes.append(f"No database ({error}), so every event counts as new.")
 
     start = _now()
     end = start + timedelta(days=settings.DAYS_AHEAD)
     reports = [run_source(source, client, start, end, args.dry_run) for source in sources]
+
+    # A source that failed (often the network, a moment after waking) gets
+    # one more try, a little later.
+    failed = [source for source, report in zip(sources, reports) if report.error]
+    if args.retry and failed:
+        _sleep(RETRY_AFTER.total_seconds())
+        again = {source.NAME: run_source(source, client, start, end, args.dry_run) for source in failed}
+        reports = [again.get(report.name, report) for report in reports]
+        names = ", ".join(source.NAME for source in failed)
+        notes.append(f"Tried again 10 minutes later: {names}.")
+
+    # Long-over events go, unless this was a dry run or just one source.
+    if client and not args.dry_run and not args.source:
+        try:
+            deleted = database.delete_past(client, [source.NAME for source in SOURCES], start)
+            if deleted:
+                notes.append(f"Deleted {deleted} long-over event{'' if deleted == 1 else 's'}.")
+        except Exception as error:  # noqa: BLE001
+            notes.append(f"Couldn't delete past events: {error}")
 
     # Recorded for /admin. Failing to record doesn't undo the run, so it's
     # only a note at the end of the report.
@@ -161,8 +245,9 @@ def main(argv=None):
         try:
             database.record_runs(client, reports, start, args.dry_run)
         except Exception as error:  # noqa: BLE001
-            note = (note + "\n" if note else "") + f"Couldn't record this run for /admin: {error}"
+            notes.append(f"Couldn't record this run for /admin: {error}")
     # A blank line after, so reports appended to the schedule's log stay apart.
+    note = "\n".join(notes) or None
     print(format_report(reports, start, end, args.dry_run, note) + "\n", flush=True)
     return 1 if any(report.error for report in reports) else 0
 

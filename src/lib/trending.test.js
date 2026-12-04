@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { findStop } from './stops'
 import { pickTrending, trendText, toTrend } from './trending'
+
+// Only the pure helpers are tested here, so no real Supabase connection
+// (and no .env) is needed.
+vi.mock('./supabase', () => ({ supabase: {} }))
 
 const now = new Date(2026, 11, 3, 12)
 

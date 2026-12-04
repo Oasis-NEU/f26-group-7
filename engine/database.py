@@ -17,6 +17,21 @@ STORED_COLUMNS = (
 # What's needed to spot saved events that vanished from their source.
 UPCOMING_COLUMNS = "source_id,title,start_at,ends_at,kind,change_type,change_new_start"
 
+# Every column the engine saves (pipeline.finish's rows), checked before a
+# run so a migration that hasn't been run yet fails with one clear line.
+SAVED_COLUMNS = (
+    "title,niche,kind,description,image_url,venue,address,lat,lng,"
+    "start_at,ends_at,price_min,price_max,is_free,adults_only,featured,"
+    "change_type,change_new_start,change_new_venue,source,source_id,"
+    "source_url,stop,line,neighborhood,walk_minutes"
+)
+
+# Past events are kept this long (for "went to" history), then deleted.
+KEEP_PAST = timedelta(days=90)
+
+# Sources whose terms say to keep only upcoming events: deleted once over.
+UPCOMING_ONLY = ("ticketmaster",)
+
 # A delayed event's new time can be days from its original one, which is
 # what start_at holds. Look this far either side, then check the real time.
 MARGIN = timedelta(days=7)
@@ -34,6 +49,48 @@ def connect():
     from supabase import create_client  # only needed once there are keys
 
     return create_client(settings.SUPABASE_URL, settings.SUPABASE_SECRET_KEY)
+
+
+def check_columns(client):
+    """Fail clearly when the database is missing a column the engine saves,
+    which means a migration in supabase/migrations hasn't been run yet."""
+    try:
+        client.table("events").select(SAVED_COLUMNS).limit(1).execute()
+    except Exception as error:
+        message = getattr(error, "message", None) or str(error)
+        if "does not exist" in message:
+            raise RuntimeError(
+                f"The database is behind the engine ({message}). "
+                "Run the newest migration in supabase/migrations, then try again."
+            ) from error
+        raise
+
+
+def _delete_over(client, sources, cutoff):
+    """Delete these sources' events that were over before cutoff."""
+    at = cutoff.isoformat()
+    deleted = 0
+    for over in (
+        lambda query: query.lt("ends_at", at),
+        # No end time: over once it's started.
+        lambda query: query.is_("ends_at", "null").lt("start_at", at),
+    ):
+        query = client.table("events").delete().in_("source", list(sources))
+        deleted += len(over(query).execute().data or [])
+    return deleted
+
+
+def delete_past(client, sources, now):
+    """Delete the engine's own events that are long over: ended more than
+    KEEP_PAST ago (or started then, with no end time), and UPCOMING_ONLY
+    sources' events as soon as they're over. Never touches events people
+    posted. Their RSVPs, saves and notifications go with them; chats keep
+    the message without the event. Returns how many were deleted."""
+    deleted = _delete_over(client, sources, now - KEEP_PAST)
+    upcoming_only = [name for name in sources if name in UPCOMING_ONLY]
+    if upcoming_only:
+        deleted += _delete_over(client, upcoming_only, now)
+    return deleted
 
 
 def _batches(items):
