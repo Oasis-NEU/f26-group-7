@@ -127,6 +127,10 @@ def fetch(start, end, get=requests.get, today=None):
             response = get(API, params=params, headers=headers, timeout=90)
         except requests.RequestException as error:
             raise RuntimeError(f"couldn't reach JamBase ({type(error).__name__})") from None
+        if response.status_code in (401, 403):
+            # A key that stops working (most likely a trial that ended) is
+            # a note in the report, not a failure every run.
+            raise NotSetUp("JamBase didn't accept the key (a trial may have ended); see data.jambase.com")
         if not response.ok:
             raise RuntimeError(f"JamBase answered {response.status_code} {response.reason}")
         data = response.json()

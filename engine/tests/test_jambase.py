@@ -91,7 +91,12 @@ def test_reads_every_page(key):
 
 
 def test_errors_say_so(key):
-    with pytest.raises(RuntimeError, match="JamBase answered 401"):
+    with pytest.raises(RuntimeError, match="JamBase answered 500"):
+        jambase.fetch(START, END, get=lambda *a, **k: FakeResponse({}, status_code=500, reason="Server Error"))
+
+
+def test_a_key_that_stops_working_is_a_note_not_a_failure(key):
+    with pytest.raises(NotSetUp, match="trial may have ended"):
         jambase.fetch(START, END, get=lambda *a, **k: FakeResponse({}, status_code=401, reason="Unauthorized"))
 
 
