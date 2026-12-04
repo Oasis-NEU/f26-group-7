@@ -131,12 +131,18 @@ export async function fetchEvent(id) {
 // once), so it waits until there's been a quiet `waitMs` and calls
 // onChange once. Pass `id` to watch just one event. Returns a function
 // that stops listening.
+let watchers = 0
+
 export function watchEvents(onChange, { waitMs = 2000, id } = {}) {
   let timer
 
+  // Each watcher needs its own channel name: Supabase hands a second
+  // watcher with the same name the first one's channel, already started,
+  // and adding to that throws (Home watches twice: its search, and the
+  // one behind the niche counts).
+  watchers += 1
   const channel = supabase
-    // Each watcher needs its own channel name.
-    .channel(id ? `event-${id}` : 'events-changes')
+    .channel(`${id ? `event-${id}` : 'events-changes'}-${watchers}`)
     .on(
       'postgres_changes',
       {

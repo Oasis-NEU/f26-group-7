@@ -160,14 +160,15 @@ describe('pages anyone can see', () => {
     expect(
       await screen.findByText('0 results for “vinyl” this weekend.'),
     ).toBeVisible()
-    expect(searchEvents).toHaveBeenLastCalledWith(
+    // (Home also runs the same search without niches, for the counts.)
+    expect(searchEvents).toHaveBeenCalledWith(
       expect.objectContaining({
         q: 'vinyl',
         when: 'weekend',
         niches: ['Records'],
       }),
     )
-    expect(screen.getByRole('button', { name: 'Records' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /^Records/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
@@ -350,7 +351,7 @@ describe('pages that need an account', () => {
     expect(await pageTitle()).toBe('Welcome back, Jordan')
   })
 
-  describe('Recommended and Trending', () => {
+  describe('Spotlight, Recommended and Trending', () => {
     // A Records event at Symphony this week: Jordan likes Records and
     // lives at Symphony.
     const start = new Date(Date.now() + 86_400_000)
@@ -365,13 +366,36 @@ describe('pages that need an account', () => {
       line: 'GL E',
       stop: 'Symphony',
       onView: false,
+      // The spotlight only shows events with a real photo.
+      imageUrl: 'https://example.org/crates.jpg',
     }
 
-    function thisWeek() {
+    // A second event a day later, also at Symphony: when one event takes
+    // the spotlight, the other fills the rows below.
+    const later = {
+      ...nearby,
+      id: 10,
+      title: 'Zine swap',
+      niche: 'Books',
+      imageUrl: null, // so it's never in the spotlight, only the rows
+      start: new Date(start.getTime() + 86_400_000),
+      end: new Date(start.getTime() + 93_600_000),
+    }
+
+    function thisWeek(events = [nearby, later]) {
       searchEvents.mockImplementation(() =>
-        Promise.resolve({ events: [nearby], capped: false }),
+        Promise.resolve({ events, capped: false }),
       )
     }
+
+    const trend = (event, going, recentSaves = 0) => ({
+      eventId: event.id,
+      event,
+      going,
+      recentRsvps: 0,
+      recentSaves,
+      recentShares: 0,
+    })
 
     afterEach(() => {
       searchEvents.mockImplementation(() =>
@@ -380,32 +404,38 @@ describe('pages that need an account', () => {
       fetchTrending.mockImplementation(() => Promise.resolve([]))
     })
 
-    it('recommends events with why', async () => {
+    it('spotlights your top recommendation, with why', async () => {
       thisWeek()
       visit('/', LOGGED_IN)
-      const section = await screen.findByRole('region', {
+      const spotlight = await screen.findByRole('group', {
+        name: 'Crate digging night',
+      })
+      expect(within(spotlight).getByText('Recommended for you')).toBeVisible()
+      expect(within(spotlight).getByText('You like Records')).toBeVisible()
+      expect(within(spotlight).getByText(/min from Symphony/)).toBeVisible()
+      expect(
+        within(spotlight).getByRole('button', { name: 'Going' }),
+      ).toBeVisible()
+      expect(await axeProblems()).toEqual([])
+    })
+
+    it('recommends more below it, without repeating the spotlight', async () => {
+      thisWeek()
+      visit('/', LOGGED_IN)
+      const row = await screen.findByRole('region', {
         name: 'Recommended for you',
       })
       expect(
-        within(section).getByRole('link', { name: 'Crate digging night' }),
-      ).toHaveAttribute('href', '/events/9')
-      expect(within(section).getByText('You like Records')).toBeVisible()
-      expect(within(section).getByText(/min from Symphony/)).toBeVisible()
-      expect(await axeProblems()).toEqual([])
+        within(row).getByRole('link', { name: 'Zine swap' }),
+      ).toHaveAttribute('href', '/events/10')
+      expect(
+        within(row).queryByRole('link', { name: 'Crate digging night' }),
+      ).toBeNull()
     })
 
     it('shows what’s trending near your stop, with counts', async () => {
       thisWeek()
-      fetchTrending.mockResolvedValue([
-        {
-          eventId: 9,
-          event: nearby,
-          going: 12,
-          recentRsvps: 4,
-          recentSaves: 3,
-          recentShares: 0,
-        },
-      ])
+      fetchTrending.mockResolvedValue([trend(later, 12, 3)])
       visit('/', LOGGED_IN)
       const section = await screen.findByRole('region', {
         name: 'Trending near Symphony',
@@ -417,37 +447,39 @@ describe('pages that need an account', () => {
 
     it('shows trending, but no recommendations, when logged out', async () => {
       thisWeek()
-      fetchTrending.mockResolvedValue([
-        {
-          eventId: 9,
-          event: nearby,
-          going: 2,
-          recentRsvps: 0,
-          recentSaves: 0,
-          recentShares: 0,
-        },
-      ])
+      fetchTrending.mockResolvedValue([trend(nearby, 5), trend(later, 2)])
       visit('/')
+      // The top trending event takes the spotlight; the next is in the row.
+      const spotlight = await screen.findByRole('group', {
+        name: 'Crate digging night',
+      })
+      expect(within(spotlight).getByText('Trending')).toBeVisible()
       expect(
-        await screen.findByRole('region', { name: 'Trending this week' }),
+        within(spotlight).getByRole('link', { name: /Sign up/ }),
       ).toBeVisible()
+      const row = screen.getByRole('region', { name: 'Trending this week' })
+      expect(within(row).getByRole('link', { name: 'Zine swap' })).toBeVisible()
       expect(
         screen.queryByRole('region', { name: 'Recommended for you' }),
       ).toBeNull()
     })
 
+    it('says so, kindly, when a niche has nothing this week', async () => {
+      visit('/?niche=Thrift', LOGGED_IN)
+      expect(
+        await screen.findByText('No Thrift events this week yet'),
+      ).toBeVisible()
+      expect(
+        screen.getByRole('button', { name: 'Look at the next 30 days' }),
+      ).toBeVisible()
+      expect(
+        screen.getByRole('link', { name: 'Know one? Post it' }),
+      ).toHaveAttribute('href', '/events/new')
+    })
+
     it('are hidden while filters are on', async () => {
       thisWeek()
-      fetchTrending.mockResolvedValue([
-        {
-          eventId: 9,
-          event: nearby,
-          going: 2,
-          recentRsvps: 0,
-          recentSaves: 0,
-          recentShares: 0,
-        },
-      ])
+      fetchTrending.mockResolvedValue([trend(nearby, 2)])
       visit('/?when=today', LOGGED_IN)
       await screen.findAllByRole('link', { name: 'Crate digging night' })
       expect(

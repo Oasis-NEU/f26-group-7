@@ -1,10 +1,13 @@
+import { Children } from 'react'
 import { WarningIcon } from '../Icons'
 
 // A problem with the whole form ("That email and password don't match"),
 // in the same yellow as alert chips. role="alert" makes screen readers
 // announce it as soon as it appears.
 export default function FormError({ children }) {
-  if (!children) return null
+  // Nothing to say (empty, or only false/null pieces, as in
+  // {a && '...'}{b && '...'}): no box.
+  if (Children.toArray(children).length === 0) return null
   return (
     <p
       role="alert"

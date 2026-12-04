@@ -96,7 +96,9 @@ def to_candidate(item, branch):
         "price_min": 0,  # library events are free
         "price_max": 0,
         "kind": kind,
-        "featured": "Featured Events" in categories,
+        # The library tags most adult programs "Featured Events", so it
+        # isn't a highlight the way a college's "featured" is.
+        "featured": False,
         "skip": skip,
         "source": NAME,
         "source_id": link.rstrip("/").rsplit("/", 1)[-1] or title,

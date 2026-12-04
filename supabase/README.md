@@ -72,6 +72,11 @@ If a file is in `migrations/` but not in this list, it hasn't been run yet.
 
 ## Sample data
 
+**The team's database doesn't use the sample events any more** (removed in
+December 2026, once real sources covered most niches): don't run `seed.sql`
+there. It's for a fresh database of your own, to build and test with before
+the engine has filled it.
+
 `seed.sql` adds about 50 made-up events over the next 30 days, plus two
 exhibitions on view for weeks, with dates counted from today, so they
 always show on the site. They cover every

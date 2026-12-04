@@ -16,6 +16,9 @@ function renderBar(changes = {}, homeStop = 'Symphony') {
 }
 
 function choose(label, value) {
+  // When, Distance and Price are behind "More filters".
+  const more = screen.queryByRole('button', { name: 'More filters' })
+  if (more && label !== 'Search') fireEvent.click(more)
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
 }
 
@@ -80,5 +83,23 @@ describe('FilterBar', () => {
     const onChange = renderBar({ price: 'free', niches: ['Film'] })
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(onChange).toHaveBeenCalledWith(DEFAULT_FILTERS)
+  })
+
+  it('keeps When, Distance and Price behind More filters until needed', () => {
+    renderBar()
+    expect(screen.getByLabelText('When')).not.toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'More filters' }))
+    expect(screen.getByLabelText('When')).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: 'Fewer filters' }),
+    ).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('shows them, with a count, when one is in use', () => {
+    renderBar({ price: 'free' })
+    expect(screen.getByLabelText('Price')).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: 'Fewer filters (1)' }),
+    ).toBeVisible()
   })
 })

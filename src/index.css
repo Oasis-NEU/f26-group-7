@@ -13,6 +13,7 @@
   --color-badge-ring: #fdf8ee;
 
   /* Colors that never change */
+  --color-stage: #79319b; /* the page's purple, even inside .surface-cream */
   --color-coal: #111111;
   --color-green-line: #00843d;
   --color-red-line: #da291c;
@@ -52,5 +53,42 @@
   ::selection {
     background-color: var(--color-alert);
     color: var(--color-coal);
+  }
+}
+
+/* A flipped-color surface: cream with purple ink (the spotlight's ticket,
+   an event page's actions). Every color token is redefined inside it, so
+   buttons, badges and fields need no changes to look right on cream. */
+.surface-cream {
+  --color-paper: #fdf8ee;
+  --color-ink: #79319b;
+  --color-on-ink: #fdf8ee;
+  --color-rule-light: rgba(121, 49, 155, 0.25);
+  --color-muted: rgba(85, 28, 112, 0.85);
+  --color-badge-ring: #79319b;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+}
+
+/* The yellow focus ring is hard to see on cream: purple there instead. */
+.surface-cream :focus-visible {
+  outline-color: var(--color-ink);
+}
+
+/* Smooth jumps to a section (Home's jump links), unless the visitor's
+   computer asks for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* A new spotlight pick fades in. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }

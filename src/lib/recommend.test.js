@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { friendsText, recommend } from './recommend'
+import { friendsText, recommend, shorten } from './recommend'
 import { findStop } from './stops'
 
 const now = new Date(2026, 11, 3, 12)
@@ -197,5 +197,14 @@ describe('recommend', () => {
         now,
       }),
     ).toHaveLength(1)
+  })
+})
+
+describe('shorten', () => {
+  it('keeps short titles, and cuts long ones at a word', () => {
+    expect(shorten('NU Orchestra')).toBe('NU Orchestra')
+    expect(
+      shorten('DECEMBER FIRST FRIDAY // THE WORLD SPINS TO BRING US CLOSER'),
+    ).toBe('DECEMBER FIRST FRIDAY // THE…')
   })
 })

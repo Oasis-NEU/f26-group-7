@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { formatTime } from '../lib/dates'
 import AlertChip from './AlertChip'
+import EventImage from './EventImage'
 import LineBadge from './LineBadge'
 
 // One event inside a day. On phones the parts stack; from md up they
@@ -17,16 +18,21 @@ export default function EventRow({ event }) {
         {formatTime(start)}
       </p>
 
-      <div>
-        <h4 className="text-title font-bold">
-          <Link to={`/events/${event.id}`} className="hover:underline">
-            {title}
-          </Link>
-        </h4>
-        <p className="mt-1 text-sm">
-          {niche}, {neighborhood}, {going} going
-        </p>
-        {change && <AlertChip change={change} />}
+      <div className="flex min-w-0 gap-3">
+        <div className="size-14 shrink-0 overflow-hidden border-2 border-ink">
+          <EventImage event={event} size="thumb" />
+        </div>
+        <div className="min-w-0">
+          <h4 className="text-title font-bold [overflow-wrap:anywhere]">
+            <Link to={`/events/${event.id}`} className="hover:underline">
+              {title}
+            </Link>
+          </h4>
+          <p className="mt-1 text-sm">
+            {niche}, {neighborhood}, {going} going
+          </p>
+          {change && <AlertChip change={change} />}
+        </div>
       </div>
 
       <p className="flex items-center gap-2 self-start text-[15px]">

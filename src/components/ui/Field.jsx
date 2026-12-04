@@ -3,14 +3,18 @@ import { useId } from 'react'
 // Shared by TextField and Select: a label above, then the control, then
 // a hint or an error below. The ids tie them together, so clicking the
 // label focuses the control and screen readers read the hint.
-export function Field({ label, hint, error, children }) {
+// `hideLabel` keeps the label for screen readers only (a toolbar's search).
+export function Field({ label, hint, error, hideLabel = false, children }) {
   const id = useId()
   const noteId = `${id}-note`
   const note = error || hint
 
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-bold">
+      <label
+        htmlFor={id}
+        className={hideLabel ? 'sr-only' : 'text-sm font-bold'}
+      >
         {label}
       </label>
       {children({
