@@ -151,7 +151,7 @@ describe('pages anyone can see', () => {
     expect(await pageTitle()).toBe('Find the small stuff')
     expect(await screen.findByText(/No events this week yet/)).toBeVisible()
     expect(screen.getByRole('status')).toHaveTextContent(
-      '0 small things happening around Fenway and downtown this week.',
+      '0 small things happening near the T this week.',
     )
   })
 

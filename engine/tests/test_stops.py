@@ -21,4 +21,5 @@ def test_where_gives_stop_line_area_and_walk():
     }
 
 def test_where_skips_places_far_from_our_stops():
-    assert where(42.3734, -71.1189) is None  # Harvard Square
+    assert where(42.2626, -71.8023) is None  # Worcester, nowhere near the T
+    assert where(42.3734, -71.1189)["stop"] == "Harvard"  # now a station

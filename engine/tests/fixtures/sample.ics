@@ -50,4 +50,12 @@ DTSTART;TZID=America/New_York:20261210T190000
 STATUS:CANCELLED
 LOCATION:Our big room
 END:VEVENT
+BEGIN:VEVENT
+UID:nec-1@example.org
+SUMMARY:Jazz ensemble
+DTSTART;TZID=America/New_York:20261211T193000
+LOCATION:Jordan Hall; https://example.org/stream
+IMAGE;VALUE=URI:https://example.org/jazz.jpg
+X-TRUMBA-LINK:https://example.trumba.com/jazz
+END:VEVENT
 END:VCALENDAR

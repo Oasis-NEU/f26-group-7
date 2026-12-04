@@ -28,11 +28,12 @@ NAME = "jambase"
 API = "https://api.data.jambase.com/v3/events"
 USER_AGENT = "Espial event engine (student project; github.com/Oasis-NEU/f26-group-7)"
 
-# JamBase's id for the city of Boston (from /v3/geographies/cities). The
-# engine keeps only shows near our stops.
-BOSTON_CITY = "jambase:4237875"
+# JamBase's "Boston Area" metro (from /v3/geographies/metros): Boston,
+# Cambridge, Somerville, Brookline and the rest, about 350 shows a month
+# (4 requests a run). The engine keeps only shows near a T station.
+BOSTON_METRO = "jambase:7"
 PAGE_SIZE = 100
-MAX_PAGES = 5
+MAX_PAGES = 6
 
 # Show times come without a time zone: they're the venue's own, Boston's.
 BOSTON = ZoneInfo("America/New_York")
@@ -117,7 +118,7 @@ def fetch(start, end, get=requests.get, today=None):
             )
         _count_request(month)
         params = {
-            "geoCityId": BOSTON_CITY,
+            "geoMetroId": BOSTON_METRO,
             "eventDateFrom": start.astimezone(BOSTON).date().isoformat(),
             "eventDateTo": end.astimezone(BOSTON).date().isoformat(),
             "perPage": PAGE_SIZE,

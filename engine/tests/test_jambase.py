@@ -64,7 +64,7 @@ def test_a_show(key):
     [show] = jambase.fetch(START, END, get=get)
     params, headers = calls[0]
     assert headers["Authorization"] == "Bearer jbd_test"
-    assert params["geoCityId"] == jambase.BOSTON_CITY
+    assert params["geoMetroId"] == jambase.BOSTON_METRO
     assert (params["eventDateFrom"], params["eventDateTo"]) == ("2026-12-04", "2027-01-03")
     assert show["start_at"] == "2026-12-04T20:00:00-05:00"  # Boston time
     assert show["niche"] == "Live music"

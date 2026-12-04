@@ -1,114 +1,1271 @@
 [
   {
-    "name": "Kenmore",
-    "line": "GL",
-    "area": "Fenway",
-    "lat": 42.348949,
-    "lng": -71.095169
-  },
-  {
-    "name": "Fenway",
-    "line": "GL D",
-    "area": "Fenway",
-    "lat": 42.345403,
-    "lng": -71.104213
-  },
-  {
-    "name": "Longwood",
-    "line": "GL D",
-    "area": "Fenway",
-    "lat": 42.341702,
-    "lng": -71.109956
-  },
-  {
-    "name": "Museum of Fine Arts",
-    "line": "GL E",
-    "area": "Fenway",
-    "lat": 42.337711,
-    "lng": -71.095512
-  },
-  {
-    "name": "Northeastern University",
-    "line": "GL E",
-    "area": "Fenway",
-    "lat": 42.340401,
-    "lng": -71.088806
-  },
-  {
-    "name": "Symphony",
-    "line": "GL E",
-    "area": "Fenway",
-    "lat": 42.342687,
-    "lng": -71.085056
-  },
-  {
-    "name": "Massachusetts Avenue",
-    "line": "OL",
-    "area": "Fenway",
-    "lat": 42.341512,
-    "lng": -71.083423
-  },
-  {
-    "name": "Ruggles",
-    "line": "OL",
-    "area": "Fenway",
-    "lat": 42.336377,
-    "lng": -71.088961
-  },
-  {
-    "name": "Park Street",
-    "line": "RL",
-    "area": "Downtown",
-    "lat": 42.3563946,
-    "lng": -71.0624242
-  },
-  {
-    "name": "Downtown Crossing",
-    "line": "OL",
-    "area": "Downtown",
-    "lat": 42.355518,
-    "lng": -71.060225
-  },
-  {
-    "name": "State",
-    "line": "OL",
-    "area": "Downtown",
-    "lat": 42.358978,
-    "lng": -71.057598
-  },
-  {
-    "name": "Government Center",
+    "name": "Airport",
     "line": "BL",
+    "lines": [
+      "BL"
+    ],
+    "area": "East Boston",
+    "lat": 42.374262,
+    "lng": -71.030395
+  },
+  {
+    "name": "Alewife",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Cambridge",
+    "lat": 42.39583,
+    "lng": -71.141287
+  },
+  {
+    "name": "Allston Street",
+    "line": "GL B",
+    "lines": [
+      "GL B"
+    ],
+    "area": "Allston",
+    "lat": 42.348701,
+    "lng": -71.137955
+  },
+  {
+    "name": "Amory Street",
+    "line": "GL B",
+    "lines": [
+      "GL B"
+    ],
+    "area": "Allston",
+    "lat": 42.350992,
+    "lng": -71.114748
+  },
+  {
+    "name": "Andrew",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "South Boston",
+    "lat": 42.330154,
+    "lng": -71.057655
+  },
+  {
+    "name": "Aquarium",
+    "line": "BL",
+    "lines": [
+      "BL"
+    ],
     "area": "Downtown",
-    "lat": 42.359705,
-    "lng": -71.059215
+    "lat": 42.359784,
+    "lng": -71.051652
+  },
+  {
+    "name": "Arlington",
+    "line": "GL",
+    "lines": [
+      "GL B",
+      "GL C",
+      "GL D",
+      "GL E"
+    ],
+    "area": "Back Bay",
+    "lat": 42.351902,
+    "lng": -71.070893
+  },
+  {
+    "name": "Ashmont",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Dorchester",
+    "lat": 42.28452,
+    "lng": -71.063777
+  },
+  {
+    "name": "Assembly",
+    "line": "OL",
+    "lines": [
+      "OL"
+    ],
+    "area": "Somerville",
+    "lat": 42.392811,
+    "lng": -71.077257
+  },
+  {
+    "name": "Babcock Street",
+    "line": "GL B",
+    "lines": [
+      "GL B"
+    ],
+    "area": "Allston",
+    "lat": 42.351616,
+    "lng": -71.119924
+  },
+  {
+    "name": "Back Bay",
+    "line": "OL",
+    "lines": [
+      "OL"
+    ],
+    "area": "Back Bay",
+    "lat": 42.34735,
+    "lng": -71.075727
+  },
+  {
+    "name": "Back of the Hill",
+    "line": "GL E",
+    "lines": [
+      "GL E"
+    ],
+    "area": "Mission Hill",
+    "lat": 42.330139,
+    "lng": -71.111313
+  },
+  {
+    "name": "Ball Square",
+    "line": "GL E",
+    "lines": [
+      "GL E"
+    ],
+    "area": "Medford",
+    "lat": 42.399889,
+    "lng": -71.111003
+  },
+  {
+    "name": "Beachmont",
+    "line": "BL",
+    "lines": [
+      "BL"
+    ],
+    "area": "Revere",
+    "lat": 42.397542,
+    "lng": -70.992319
+  },
+  {
+    "name": "Beaconsfield",
+    "line": "GL D",
+    "lines": [
+      "GL D"
+    ],
+    "area": "Brookline",
+    "lat": 42.335765,
+    "lng": -71.140455
+  },
+  {
+    "name": "Blandford Street",
+    "line": "GL B",
+    "lines": [
+      "GL B"
+    ],
+    "area": "Fenway",
+    "lat": 42.349293,
+    "lng": -71.100258
+  },
+  {
+    "name": "Boston College",
+    "line": "GL B",
+    "lines": [
+      "GL B"
+    ],
+    "area": "Newton",
+    "lat": 42.340081,
+    "lng": -71.166769
+  },
+  {
+    "name": "Boston University Central",
+    "line": "GL B",
+    "lines": [
+      "GL B"
+    ],
+    "area": "Fenway",
+    "lat": 42.350082,
+    "lng": -71.106865
+  },
+  {
+    "name": "Boston University East",
+    "line": "GL B",
+    "lines": [
+      "GL B"
+    ],
+    "area": "Fenway",
+    "lat": 42.349735,
+    "lng": -71.103889
+  },
+  {
+    "name": "Bowdoin",
+    "line": "BL",
+    "lines": [
+      "BL"
+    ],
+    "area": "Downtown",
+    "lat": 42.361365,
+    "lng": -71.062037
   },
   {
     "name": "Boylston",
     "line": "GL",
+    "lines": [
+      "GL B",
+      "GL C",
+      "GL D",
+      "GL E"
+    ],
     "area": "Downtown",
     "lat": 42.35302,
     "lng": -71.06459
   },
   {
+    "name": "Braintree",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Braintree",
+    "lat": 42.207854,
+    "lng": -71.001138
+  },
+  {
+    "name": "Brandon Hall",
+    "line": "GL C",
+    "lines": [
+      "GL C"
+    ],
+    "area": "Brookline",
+    "lat": 42.340013,
+    "lng": -71.128701
+  },
+  {
+    "name": "Brigham Circle",
+    "line": "GL E",
+    "lines": [
+      "GL E"
+    ],
+    "area": "Longwood",
+    "lat": 42.334229,
+    "lng": -71.104609
+  },
+  {
+    "name": "Broadway",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "South Boston",
+    "lat": 42.342622,
+    "lng": -71.056967
+  },
+  {
+    "name": "Brookline Hills",
+    "line": "GL D",
+    "lines": [
+      "GL D"
+    ],
+    "area": "Brookline",
+    "lat": 42.331316,
+    "lng": -71.126683
+  },
+  {
+    "name": "Brookline Village",
+    "line": "GL D",
+    "lines": [
+      "GL D"
+    ],
+    "area": "Brookline",
+    "lat": 42.332608,
+    "lng": -71.116857
+  },
+  {
+    "name": "Butler",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Dorchester",
+    "lat": 42.272429,
+    "lng": -71.062519
+  },
+  {
+    "name": "Capen Street",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Milton",
+    "lat": 42.267563,
+    "lng": -71.087338
+  },
+  {
+    "name": "Cedar Grove",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Dorchester",
+    "lat": 42.279629,
+    "lng": -71.060394
+  },
+  {
+    "name": "Central",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Cambridge",
+    "lat": 42.365486,
+    "lng": -71.103802
+  },
+  {
+    "name": "Central Avenue",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Milton",
+    "lat": 42.270027,
+    "lng": -71.073444
+  },
+  {
+    "name": "Charles/MGH",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "West End",
+    "lat": 42.361166,
+    "lng": -71.070628
+  },
+  {
+    "name": "Chestnut Hill",
+    "line": "GL D",
+    "lines": [
+      "GL D"
+    ],
+    "area": "Newton",
+    "lat": 42.326753,
+    "lng": -71.164699
+  },
+  {
+    "name": "Chestnut Hill Avenue",
+    "line": "GL B",
+    "lines": [
+      "GL B"
+    ],
+    "area": "Brighton",
+    "lat": 42.338169,
+    "lng": -71.15316
+  },
+  {
     "name": "Chinatown",
     "line": "OL",
+    "lines": [
+      "OL"
+    ],
     "area": "Chinatown",
     "lat": 42.352547,
     "lng": -71.062752
   },
   {
+    "name": "Chiswick Road",
+    "line": "GL B",
+    "lines": [
+      "GL B"
+    ],
+    "area": "Brighton",
+    "lat": 42.340805,
+    "lng": -71.150711
+  },
+  {
+    "name": "Cleveland Circle",
+    "line": "GL C",
+    "lines": [
+      "GL C"
+    ],
+    "area": "Brighton",
+    "lat": 42.336142,
+    "lng": -71.149326
+  },
+  {
+    "name": "Community College",
+    "line": "OL",
+    "lines": [
+      "OL"
+    ],
+    "area": "Charlestown",
+    "lat": 42.373622,
+    "lng": -71.069533
+  },
+  {
+    "name": "Coolidge Corner",
+    "line": "GL C",
+    "lines": [
+      "GL C"
+    ],
+    "area": "Brookline",
+    "lat": 42.342116,
+    "lng": -71.121263
+  },
+  {
+    "name": "Copley",
+    "line": "GL",
+    "lines": [
+      "GL B",
+      "GL C",
+      "GL D",
+      "GL E"
+    ],
+    "area": "Back Bay",
+    "lat": 42.349974,
+    "lng": -71.077447
+  },
+  {
+    "name": "Davis",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Somerville",
+    "lat": 42.39674,
+    "lng": -71.121815
+  },
+  {
+    "name": "Dean Road",
+    "line": "GL C",
+    "lines": [
+      "GL C"
+    ],
+    "area": "Brookline",
+    "lat": 42.337656,
+    "lng": -71.142156
+  },
+  {
+    "name": "Downtown Crossing",
+    "line": "OL",
+    "lines": [
+      "OL",
+      "RL"
+    ],
+    "area": "Downtown",
+    "lat": 42.355518,
+    "lng": -71.060225
+  },
+  {
+    "name": "East Somerville",
+    "line": "GL E",
+    "lines": [
+      "GL E"
+    ],
+    "area": "Somerville",
+    "lat": 42.379467,
+    "lng": -71.086625
+  },
+  {
+    "name": "Eliot",
+    "line": "GL D",
+    "lines": [
+      "GL D"
+    ],
+    "area": "Newton",
+    "lat": 42.319045,
+    "lng": -71.216684
+  },
+  {
+    "name": "Englewood Avenue",
+    "line": "GL C",
+    "lines": [
+      "GL C"
+    ],
+    "area": "Brookline",
+    "lat": 42.337104,
+    "lng": -71.144852
+  },
+  {
+    "name": "Fenway",
+    "line": "GL D",
+    "lines": [
+      "GL D"
+    ],
+    "area": "Fenway",
+    "lat": 42.345403,
+    "lng": -71.104213
+  },
+  {
+    "name": "Fenwood Road",
+    "line": "GL E",
+    "lines": [
+      "GL E"
+    ],
+    "area": "Mission Hill",
+    "lat": 42.333706,
+    "lng": -71.105728
+  },
+  {
+    "name": "Fields Corner",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Dorchester",
+    "lat": 42.300093,
+    "lng": -71.061667
+  },
+  {
+    "name": "Forest Hills",
+    "line": "OL",
+    "lines": [
+      "OL"
+    ],
+    "area": "Jamaica Plain",
+    "lat": 42.300713,
+    "lng": -71.113943
+  },
+  {
+    "name": "Gilman Square",
+    "line": "GL E",
+    "lines": [
+      "GL E"
+    ],
+    "area": "Somerville",
+    "lat": 42.387928,
+    "lng": -71.096766
+  },
+  {
+    "name": "Government Center",
+    "line": "BL",
+    "lines": [
+      "BL",
+      "GL B",
+      "GL C",
+      "GL D",
+      "GL E"
+    ],
+    "area": "Downtown",
+    "lat": 42.359705,
+    "lng": -71.059215
+  },
+  {
+    "name": "Green Street",
+    "line": "OL",
+    "lines": [
+      "OL"
+    ],
+    "area": "Jamaica Plain",
+    "lat": 42.310525,
+    "lng": -71.107414
+  },
+  {
+    "name": "Griggs Street",
+    "line": "GL B",
+    "lines": [
+      "GL B"
+    ],
+    "area": "Allston",
+    "lat": 42.348545,
+    "lng": -71.134949
+  },
+  {
+    "name": "Harvard",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Cambridge",
+    "lat": 42.373362,
+    "lng": -71.118956
+  },
+  {
+    "name": "Harvard Avenue",
+    "line": "GL B",
+    "lines": [
+      "GL B"
+    ],
+    "area": "Allston",
+    "lat": 42.350243,
+    "lng": -71.131355
+  },
+  {
+    "name": "Hawes Street",
+    "line": "GL C",
+    "lines": [
+      "GL C"
+    ],
+    "area": "Brookline",
+    "lat": 42.344906,
+    "lng": -71.111145
+  },
+  {
+    "name": "Haymarket",
+    "line": "OL",
+    "lines": [
+      "GL D",
+      "GL E",
+      "OL"
+    ],
+    "area": "Downtown",
+    "lat": 42.363021,
+    "lng": -71.05829
+  },
+  {
+    "name": "Heath Street",
+    "line": "GL E",
+    "lines": [
+      "GL E"
+    ],
+    "area": "Jamaica Plain",
+    "lat": 42.328316,
+    "lng": -71.110252
+  },
+  {
+    "name": "Hynes Convention Center",
+    "line": "GL",
+    "lines": [
+      "GL B",
+      "GL C",
+      "GL D"
+    ],
+    "area": "Back Bay",
+    "lat": 42.347888,
+    "lng": -71.087903
+  },
+  {
+    "name": "Jackson Square",
+    "line": "OL",
+    "lines": [
+      "OL"
+    ],
+    "area": "Jamaica Plain",
+    "lat": 42.323097,
+    "lng": -71.099834
+  },
+  {
+    "name": "JFK/UMass",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Dorchester",
+    "lat": 42.320685,
+    "lng": -71.052391
+  },
+  {
+    "name": "Kendall/MIT",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Cambridge",
+    "lat": 42.362491,
+    "lng": -71.086176
+  },
+  {
+    "name": "Kenmore",
+    "line": "GL",
+    "lines": [
+      "GL B",
+      "GL C",
+      "GL D"
+    ],
+    "area": "Fenway",
+    "lat": 42.348949,
+    "lng": -71.095169
+  },
+  {
+    "name": "Kent Street",
+    "line": "GL C",
+    "lines": [
+      "GL C"
+    ],
+    "area": "Brookline",
+    "lat": 42.344074,
+    "lng": -71.114197
+  },
+  {
+    "name": "Lechmere",
+    "line": "GL",
+    "lines": [
+      "GL D",
+      "GL E"
+    ],
+    "area": "Cambridge",
+    "lat": 42.371572,
+    "lng": -71.076584
+  },
+  {
+    "name": "Longwood",
+    "line": "GL D",
+    "lines": [
+      "GL D"
+    ],
+    "area": "Fenway",
+    "lat": 42.341702,
+    "lng": -71.109956
+  },
+  {
+    "name": "Longwood Medical Area",
+    "line": "GL E",
+    "lines": [
+      "GL E"
+    ],
+    "area": "Longwood",
+    "lat": 42.33596,
+    "lng": -71.100052
+  },
+  {
+    "name": "Magoun Square",
+    "line": "GL E",
+    "lines": [
+      "GL E"
+    ],
+    "area": "Somerville",
+    "lat": 42.393682,
+    "lng": -71.106388
+  },
+  {
+    "name": "Malden Center",
+    "line": "OL",
+    "lines": [
+      "OL"
+    ],
+    "area": "Malden",
+    "lat": 42.426632,
+    "lng": -71.07411
+  },
+  {
+    "name": "Massachusetts Avenue",
+    "line": "OL",
+    "lines": [
+      "OL"
+    ],
+    "area": "Fenway",
+    "lat": 42.341512,
+    "lng": -71.083423
+  },
+  {
+    "name": "Mattapan",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Mattapan",
+    "lat": 42.26762,
+    "lng": -71.092486
+  },
+  {
+    "name": "Maverick",
+    "line": "BL",
+    "lines": [
+      "BL"
+    ],
+    "area": "East Boston",
+    "lat": 42.369119,
+    "lng": -71.03953
+  },
+  {
+    "name": "Medford/Tufts",
+    "line": "GL E",
+    "lines": [
+      "GL E"
+    ],
+    "area": "Medford",
+    "lat": 42.407975,
+    "lng": -71.117044
+  },
+  {
+    "name": "Milton",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Milton",
+    "lat": 42.270349,
+    "lng": -71.067266
+  },
+  {
+    "name": "Mission Park",
+    "line": "GL E",
+    "lines": [
+      "GL E"
+    ],
+    "area": "Mission Hill",
+    "lat": 42.333195,
+    "lng": -71.109756
+  },
+  {
+    "name": "Museum of Fine Arts",
+    "line": "GL E",
+    "lines": [
+      "GL E"
+    ],
+    "area": "Fenway",
+    "lat": 42.337711,
+    "lng": -71.095512
+  },
+  {
+    "name": "Newton Centre",
+    "line": "GL D",
+    "lines": [
+      "GL D"
+    ],
+    "area": "Newton",
+    "lat": 42.329443,
+    "lng": -71.192414
+  },
+  {
+    "name": "Newton Highlands",
+    "line": "GL D",
+    "lines": [
+      "GL D"
+    ],
+    "area": "Newton",
+    "lat": 42.322381,
+    "lng": -71.205509
+  },
+  {
+    "name": "North Quincy",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Quincy",
+    "lat": 42.275275,
+    "lng": -71.029583
+  },
+  {
+    "name": "North Station",
+    "line": "OL",
+    "lines": [
+      "GL D",
+      "GL E",
+      "OL"
+    ],
+    "area": "West End",
+    "lat": 42.365577,
+    "lng": -71.06129
+  },
+  {
+    "name": "Northeastern University",
+    "line": "GL E",
+    "lines": [
+      "GL E"
+    ],
+    "area": "Fenway",
+    "lat": 42.340401,
+    "lng": -71.088806
+  },
+  {
+    "name": "Oak Grove",
+    "line": "OL",
+    "lines": [
+      "OL"
+    ],
+    "area": "Malden",
+    "lat": 42.43668,
+    "lng": -71.071097
+  },
+  {
+    "name": "Orient Heights",
+    "line": "BL",
+    "lines": [
+      "BL"
+    ],
+    "area": "East Boston",
+    "lat": 42.386867,
+    "lng": -71.004736
+  },
+  {
+    "name": "Packard's Corner",
+    "line": "GL B",
+    "lines": [
+      "GL B"
+    ],
+    "area": "Allston",
+    "lat": 42.351967,
+    "lng": -71.125031
+  },
+  {
+    "name": "Park Street",
+    "line": "RL",
+    "lines": [
+      "GL B",
+      "GL C",
+      "GL D",
+      "GL E",
+      "RL"
+    ],
+    "area": "Downtown",
+    "lat": 42.3563946,
+    "lng": -71.0624242
+  },
+  {
+    "name": "Porter",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Cambridge",
+    "lat": 42.3884,
+    "lng": -71.119149
+  },
+  {
+    "name": "Prudential",
+    "line": "GL E",
+    "lines": [
+      "GL E"
+    ],
+    "area": "Back Bay",
+    "lat": 42.34557,
+    "lng": -71.081696
+  },
+  {
+    "name": "Quincy Adams",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Quincy",
+    "lat": 42.233391,
+    "lng": -71.007153
+  },
+  {
+    "name": "Quincy Center",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Quincy",
+    "lat": 42.251809,
+    "lng": -71.005409
+  },
+  {
+    "name": "Reservoir",
+    "line": "GL D",
+    "lines": [
+      "GL D"
+    ],
+    "area": "Brookline",
+    "lat": 42.335088,
+    "lng": -71.148758
+  },
+  {
+    "name": "Revere Beach",
+    "line": "BL",
+    "lines": [
+      "BL"
+    ],
+    "area": "Revere",
+    "lat": 42.407843,
+    "lng": -70.992533
+  },
+  {
+    "name": "Riverside",
+    "line": "GL D",
+    "lines": [
+      "GL D"
+    ],
+    "area": "Newton",
+    "lat": 42.337352,
+    "lng": -71.252685
+  },
+  {
+    "name": "Riverway",
+    "line": "GL E",
+    "lines": [
+      "GL E"
+    ],
+    "area": "Mission Hill",
+    "lat": 42.331684,
+    "lng": -71.111931
+  },
+  {
+    "name": "Roxbury Crossing",
+    "line": "OL",
+    "lines": [
+      "OL"
+    ],
+    "area": "Mission Hill",
+    "lat": 42.331397,
+    "lng": -71.095451
+  },
+  {
+    "name": "Ruggles",
+    "line": "OL",
+    "lines": [
+      "OL"
+    ],
+    "area": "Fenway",
+    "lat": 42.336377,
+    "lng": -71.088961
+  },
+  {
+    "name": "Saint Mary's Street",
+    "line": "GL C",
+    "lines": [
+      "GL C"
+    ],
+    "area": "Brookline",
+    "lat": 42.345974,
+    "lng": -71.107353
+  },
+  {
+    "name": "Saint Paul Street",
+    "line": "GL C",
+    "lines": [
+      "GL C"
+    ],
+    "area": "Brookline",
+    "lat": 42.343327,
+    "lng": -71.116997
+  },
+  {
+    "name": "Savin Hill",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Dorchester",
+    "lat": 42.31129,
+    "lng": -71.053331
+  },
+  {
+    "name": "Science Park/West End",
+    "line": "GL",
+    "lines": [
+      "GL D",
+      "GL E"
+    ],
+    "area": "West End",
+    "lat": 42.366664,
+    "lng": -71.067666
+  },
+  {
+    "name": "Shawmut",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Dorchester",
+    "lat": 42.293126,
+    "lng": -71.065738
+  },
+  {
+    "name": "South Station",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Downtown",
+    "lat": 42.352271,
+    "lng": -71.055242
+  },
+  {
+    "name": "South Street",
+    "line": "GL B",
+    "lines": [
+      "GL B"
+    ],
+    "area": "Brighton",
+    "lat": 42.3396,
+    "lng": -71.157661
+  },
+  {
+    "name": "State",
+    "line": "OL",
+    "lines": [
+      "BL",
+      "OL"
+    ],
+    "area": "Downtown",
+    "lat": 42.358978,
+    "lng": -71.057598
+  },
+  {
+    "name": "Stony Brook",
+    "line": "OL",
+    "lines": [
+      "OL"
+    ],
+    "area": "Jamaica Plain",
+    "lat": 42.317062,
+    "lng": -71.104248
+  },
+  {
+    "name": "Suffolk Downs",
+    "line": "BL",
+    "lines": [
+      "BL"
+    ],
+    "area": "East Boston",
+    "lat": 42.390501,
+    "lng": -70.997123
+  },
+  {
+    "name": "Sullivan Square",
+    "line": "OL",
+    "lines": [
+      "OL"
+    ],
+    "area": "Charlestown",
+    "lat": 42.383975,
+    "lng": -71.076994
+  },
+  {
+    "name": "Summit Avenue",
+    "line": "GL C",
+    "lines": [
+      "GL C"
+    ],
+    "area": "Brookline",
+    "lat": 42.34111,
+    "lng": -71.12561
+  },
+  {
+    "name": "Sutherland Road",
+    "line": "GL B",
+    "lines": [
+      "GL B"
+    ],
+    "area": "Brighton",
+    "lat": 42.341614,
+    "lng": -71.146202
+  },
+  {
+    "name": "Symphony",
+    "line": "GL E",
+    "lines": [
+      "GL E"
+    ],
+    "area": "Fenway",
+    "lat": 42.342687,
+    "lng": -71.085056
+  },
+  {
+    "name": "Tappan Street",
+    "line": "GL C",
+    "lines": [
+      "GL C"
+    ],
+    "area": "Brookline",
+    "lat": 42.338459,
+    "lng": -71.138702
+  },
+  {
     "name": "Tufts Medical Center",
     "line": "OL",
+    "lines": [
+      "OL"
+    ],
     "area": "Chinatown",
     "lat": 42.349662,
     "lng": -71.063917
   },
   {
-    "name": "South Station",
+    "name": "Union Square",
+    "line": "GL D",
+    "lines": [
+      "GL D"
+    ],
+    "area": "Somerville",
+    "lat": 42.377359,
+    "lng": -71.094761
+  },
+  {
+    "name": "Valley Road",
     "line": "RL",
-    "area": "Downtown",
-    "lat": 42.352271,
-    "lng": -71.055242
+    "lines": [
+      "RL"
+    ],
+    "area": "Milton",
+    "lat": 42.268347,
+    "lng": -71.081343
+  },
+  {
+    "name": "Waban",
+    "line": "GL D",
+    "lines": [
+      "GL D"
+    ],
+    "area": "Newton",
+    "lat": 42.325845,
+    "lng": -71.230609
+  },
+  {
+    "name": "Warren Street",
+    "line": "GL B",
+    "lines": [
+      "GL B"
+    ],
+    "area": "Brighton",
+    "lat": 42.348343,
+    "lng": -71.140457
+  },
+  {
+    "name": "Washington Square",
+    "line": "GL C",
+    "lines": [
+      "GL C"
+    ],
+    "area": "Brookline",
+    "lat": 42.339394,
+    "lng": -71.13533
+  },
+  {
+    "name": "Washington Street",
+    "line": "GL B",
+    "lines": [
+      "GL B"
+    ],
+    "area": "Brighton",
+    "lat": 42.343864,
+    "lng": -71.142853
+  },
+  {
+    "name": "Wellington",
+    "line": "OL",
+    "lines": [
+      "OL"
+    ],
+    "area": "Medford",
+    "lat": 42.40237,
+    "lng": -71.077082
+  },
+  {
+    "name": "Wollaston",
+    "line": "RL",
+    "lines": [
+      "RL"
+    ],
+    "area": "Quincy",
+    "lat": 42.266514,
+    "lng": -71.020337
+  },
+  {
+    "name": "Wonderland",
+    "line": "BL",
+    "lines": [
+      "BL"
+    ],
+    "area": "Revere",
+    "lat": 42.41342,
+    "lng": -70.991648
+  },
+  {
+    "name": "Wood Island",
+    "line": "BL",
+    "lines": [
+      "BL"
+    ],
+    "area": "East Boston",
+    "lat": 42.37964,
+    "lng": -71.022865
+  },
+  {
+    "name": "Woodland",
+    "line": "GL D",
+    "lines": [
+      "GL D"
+    ],
+    "area": "Newton",
+    "lat": 42.332902,
+    "lng": -71.243362
   }
 ]

@@ -123,6 +123,10 @@ CALENDARS = [
     # A small campus: unmapped rooms ("Loretto Lounge") are on it.
     Calendar("emmanuel", "events.emmanuel.edu", campus=(42.3406848, -71.1029059)),  # Longwood
     Calendar("bu", "butodayevents.bu.edu"),  # Kenmore
+    # Further out, now that Espial covers every station. Unmapped campus
+    # rooms are put at the campus (coordinates from OpenStreetMap).
+    Calendar("mit", "calendar.mit.edu", campus=(42.3582529, -71.0966272)),  # Kendall/MIT
+    Calendar("bc", "events.bc.edu", campus=(42.3354481, -71.1682665)),  # Boston College
 ]
 
 

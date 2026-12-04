@@ -52,7 +52,12 @@ def _categories(event):
 
 
 def _image(event):
-    """The first attached picture, if any."""
+    """The first picture: the newer IMAGE field (Trumba feeds), else an
+    attached picture (ATTACH)."""
+    image = event.get("IMAGE")
+    for picture in image if isinstance(image, list) else [image]:
+        if picture is not None and str(picture).startswith("http"):
+            return str(picture)
     value = event.get("ATTACH")
     for attachment in value if isinstance(value, list) else [value]:
         if attachment is None:
@@ -140,7 +145,11 @@ class Feed:
         description = _text(event.get("DESCRIPTION"))
         starts, all_day = _when(event.decoded("DTSTART", None))
         ends, _ = _when(event.decoded("DTEND", None)) if "DTEND" in event else (None, False)
+        # "Jordan Hall; https://…/streaming": the place, without the
+        # livestream link some calendars add after it.
         location = _text(event.get("LOCATION"))
+        if location:
+            location = location.split(";")[0].strip() or None
         venue, address = _place(location)
         categories = _categories(event)
 
@@ -184,7 +193,7 @@ class Feed:
             "skip": skip,
             "source": self.NAME,
             "source_id": source_id[:200],
-            "source_url": _text(event.get("URL")),
+            "source_url": _text(event.get("URL")) or _text(event.get("X-TRUMBA-LINK")),
         }
 
 
@@ -203,6 +212,13 @@ FEEDS = [
     Feed("emersontheatres", "https://emersontheatres.org/?post_type=tribe_events&ical=1&eventDisplay=list"),
     # "Export Events" on blo.org (Boston Lyric Opera).
     Feed("blo", "https://blo.org/events/?ical=1"),
+    # "Subscribe" on NEC's Jordan Hall events page (Trumba): concerts in
+    # Jordan Hall and NEC's other halls, all at 290 Huntington Ave.
+    Feed(
+        "nec",
+        "https://www.trumba.com/calendars/nec.ics",
+        home=(42.3411623, -71.0860749),  # NEC (OpenStreetMap)
+    ),
     # "Subscribe" on Northeastern Library's LibCal calendar (Snell Library).
     Feed(
         "snell",

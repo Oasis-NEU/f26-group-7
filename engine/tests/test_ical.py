@@ -112,3 +112,11 @@ def test_each_feed_is_its_own_source():
     names = [source.NAME for source in SOURCES]
     assert {feed.NAME for feed in ical.FEEDS} <= set(names)
     assert len(set(names)) == len(names)
+
+
+def test_trumba_style_fields():
+    [jazz] = by_title(fetch(), "Jazz ensemble")
+    assert jazz["venue"] == "Jordan Hall"  # the livestream link is dropped
+    assert jazz["image_url"] == "https://example.org/jazz.jpg"
+    assert jazz["source_url"] == "https://example.trumba.com/jazz"
+    assert (jazz["lat"], jazz["lng"]) == (42.3410873, -71.0862053)  # a known venue

@@ -93,7 +93,8 @@ export function toEvent(row) {
 
 // The most events one search brings back. More than this and the page
 // says so, rather than quietly leaving some out.
-export const SEARCH_LIMIT = 200
+// (500: with every station, a week can pass 200.)
+export const SEARCH_LIMIT = 500
 
 // Events matching the Home page's filters, soonest first:
 // { events, capped }, where `capped` means there were more than the limit.

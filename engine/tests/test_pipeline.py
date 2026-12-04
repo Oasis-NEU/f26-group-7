@@ -68,7 +68,7 @@ def test_counts_why_events_were_skipped():
         candidate(source_id="b", texts=["Alumni jazz night"]),
         candidate(source_id="c", texts=["Untitled"]),
         candidate(source_id="d", lat=None, lng=None),
-        candidate(source_id="e", lat=42.3734, lng=-71.1189),
+        candidate(source_id="e", lat=42.2626, lng=-71.8023),  # Worcester
     ]
     assert finish(candidates, START, END, skipped) == []
     assert skipped == Counter(

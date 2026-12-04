@@ -35,9 +35,7 @@ export default function NicheTabs({
             type="button"
             aria-pressed={isOn}
             // "Live music 77 events": the count read as part of the name.
-            aria-label={
-              count !== null ? `${niche} ${count} events` : undefined
-            }
+            aria-label={count !== null ? `${niche} ${count} events` : undefined}
             onClick={() => toggle(niche)}
             className={`-mt-0.5 -ml-0.5 border-2 border-ink px-3.5 py-2.5 text-sm font-bold whitespace-nowrap ${
               isOn ? 'bg-ink text-on-ink' : ''
