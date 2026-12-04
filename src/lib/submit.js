@@ -5,8 +5,11 @@ import { supabase } from './supabase'
 // Posting your own event (migration 0014). It waits as "pending" until an
 // admin approves it; until then only you can see it.
 
+// The same limits the database enforces (migration 0019).
 export const MAX_TITLE = 120
 export const MAX_DESCRIPTION = 600
+export const MAX_VENUE = 120
+export const MAX_ADDRESS = 200
 
 export const EMPTY_POST = {
   title: '',
@@ -60,6 +63,12 @@ export function postProblems(post, now = new Date()) {
   }
 
   if (!post.venue.trim()) problems.venue = 'Where is it?'
+  else if (post.venue.trim().length > MAX_VENUE) {
+    problems.venue = `At most ${MAX_VENUE} characters.`
+  }
+  if (post.address.trim().length > MAX_ADDRESS) {
+    problems.address = `At most ${MAX_ADDRESS} characters.`
+  }
   if (!findStop(post.stop)) problems.stop = 'Pick the nearest stop.'
   const walk = Number(post.walk)
   if (!Number.isInteger(walk) || walk < 1 || walk > 30) {

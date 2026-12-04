@@ -45,6 +45,14 @@ describe('postProblems', () => {
     })
   })
 
+  it('keeps the venue and address to what the database allows', () => {
+    const long = { ...good, venue: 'v'.repeat(121), address: 'a'.repeat(201) }
+    expect(postProblems(long, now)).toMatchObject({
+      venue: 'At most 120 characters.',
+      address: 'At most 200 characters.',
+    })
+  })
+
   it('wants it in the future, ending after it starts', () => {
     expect(postProblems({ ...good, date: '2026-12-01' }, now).start).toBe(
       'It has to start in the future.',

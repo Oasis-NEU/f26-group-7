@@ -47,6 +47,25 @@ export async function logOut() {
   if (error) throw new Error(authErrorMessage(error))
 }
 
+// "Forgot your password?": emails a link that opens /new-password, logged
+// in, to choose a new one. Supabase answers the same whether or not
+// there's an account with that email, so nobody can use this to find out
+// who has one. (The link's address has to be on the project's Redirect URLs
+// list: Supabase → Authentication → URL Configuration.)
+export async function sendPasswordReset(email) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: `${window.location.origin}/new-password`,
+  })
+  if (error) throw new Error(authErrorMessage(error))
+}
+
+// Sets a new password for whoever's logged in (from Settings, or after
+// the emailed link).
+export async function setNewPassword(password) {
+  const { error } = await supabase.auth.updateUser({ password })
+  if (error) throw new Error(authErrorMessage(error))
+}
+
 // Deletes your account and everything that's yours (migration 0016), then
 // logs this browser out. Your photo goes first, from storage (the database
 // can't reach it).

@@ -54,6 +54,7 @@ Anyone can see:
 - `/events/:id` - one event: details, directions, calendar, sharing, and Going / Interested / Save when logged in, with the friends who are going, "Make a plan" (a plan chat with friends) and "Share in a chat". Logged in, you can report it.
 - `/u/:username` - someone's public profile, a friend button, and the events they're going to when their privacy lets you see them. Logged in, you can report or block them.
 - `/welcome`, `/login`, `/signup` - what Espial is, and email-and-password accounts
+- `/reset-password`, `/new-password` - "Forgot your password?": an emailed link (through Supabase) to choose a new one. Settings can change it too.
 - `/privacy` - what Espial keeps, who sees it, other services, deleting your account, where events come from, and credits (linked from every page's footer)
 - `/styleguide` - every color, component and form control
 
@@ -66,11 +67,11 @@ Need an account (logged-out visitors are sent to `/login`, then back):
 - `/events/new` - post an event you're hosting. It stays private until an admin approves it (see `supabase/README.md`), and your profile lists your posts and where they stand.
 - `/messages`, `/messages/:id` - one-to-one chats, groups and plans with your friends: live, with unread counts (also next to Messages in the header), events shared from their pages, and polls in groups and plans (one vote each). In a plan, everyone answers In, Maybe or Out.
 - `/settings` - edit your profile, photo, preferences and privacy, see who you've blocked (and unblock them); log out, or delete your account and everything that's yours
-- `/admin` - admins only (anyone else gets "not found", and the database gives them nothing): approve or turn down posted events, the engine's health (each source's latest run, warning when one failed or hasn't run in over a day), and reports to dismiss or act on. The header shows Admin to admins.
+- `/admin` - admins only (anyone else gets "not found", and the database gives them nothing): approve or turn down posted events, the engine's health (each source's latest run, warning when one failed or hasn't run in over a day), and reports to dismiss or act on (take down an event, delete a message, suspend someone). The header shows Admin to admins.
 
-**Privacy.** Your RSVPs (Going and Interested) are shown to the people your privacy setting allows: everyone logged in, your friends (the default), or only you. Saved events and friend lists are always private, and only a chat's members can read or post in it (between friends only). The database enforces this (migrations 0010 to 0017), and `supabase/check_rules.py` checks it.
+**Privacy.** Your RSVPs (Going and Interested) are shown to the people your privacy setting allows: everyone logged in, your friends (the default), or only you. Saved events and friend lists are always private, and only a chat's members can read or post in it (between friends only). The database enforces this (migrations 0010 to 0019), and `supabase/check_rules.py` checks it.
 
-**Limits.** To stop spam, the database refuses more than 20 messages a minute, 30 friend requests a day, 20 reports a day or 5 posted events a day from one person, with a "Slow down" message (migration 0016).
+**Limits.** To stop spam, the database refuses more than 20 messages a minute, 30 friend requests a day, 20 reports a day or 5 posted events a day from one person, with a "Slow down" message (migration 0016). Cancelling a friend request doesn't give it back, a request notifies someone at most once a day, and nobody can start more than 30 chats a day (0019).
 
 **Safety.** Anyone logged in can report an event, a person or a message (from its Report link); only admins see reports, and the person reported isn't told. Blocking someone ends your friendship, stops requests and one-to-one messages either way, hides your RSVPs from them whatever your setting, and hides you from each other's search and suggestions. They aren't told, and unblocking doesn't make you friends again.
 

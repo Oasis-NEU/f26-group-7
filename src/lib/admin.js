@@ -106,6 +106,8 @@ export function toReport(row, people) {
       : null,
     eventId: row.event_id,
     messageBody: row.message_body,
+    // Who sent a reported message (kept even once the message is deleted).
+    messageSender: person(row.message_sender_id),
   }
 }
 
@@ -114,14 +116,20 @@ export async function fetchReports() {
   const { data, error } = await supabase
     .from('reports')
     .select(
-      'id,kind,reason,details,status,created_at,reporter_id,person_id,event_id,message_body,event:events(id,title,status)',
+      'id,kind,reason,details,status,created_at,reporter_id,person_id,event_id,message_body,message_sender_id,event:events(id,title,status)',
     )
     .order('created_at', { ascending: false })
     .limit(100)
   if (error) throw error
   const people = await fetchPeople([
     ...new Set(
-      data.flatMap((row) => [row.reporter_id, row.person_id]).filter(Boolean),
+      data
+        .flatMap((row) => [
+          row.reporter_id,
+          row.person_id,
+          row.message_sender_id,
+        ])
+        .filter(Boolean),
     ),
   ])
   const reports = data.map((row) => toReport(row, people))
@@ -131,7 +139,13 @@ export async function fetchReports() {
   ]
 }
 
-// `action` is 'dismiss', or 'take_down' for an event (it's turned down).
+// `action` (migration 0019):
+//   'dismiss'         any report
+//   'take_down'       an event: it's turned down and leaves the site
+//   'delete_message'  a message: it's deleted
+//   'suspend'         a person, or a message's sender (the message is
+//                     deleted too): they can't post, message or request
+// Every open report about the same thing is closed with it.
 export async function handleReport(reportId, action) {
   const { error } = await supabase.rpc('handle_report', {
     report: reportId,

@@ -57,9 +57,14 @@ export default function Login() {
           onChange={(event) => setPassword(event.target.value)}
           error={problems.password}
         />
-        <Button type="submit" disabled={busy} className="justify-self-start">
-          {busy ? 'Logging in…' : 'Log in'}
-        </Button>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <Button type="submit" disabled={busy}>
+            {busy ? 'Logging in…' : 'Log in'}
+          </Button>
+          <Link to="/reset-password" className="underline underline-offset-4">
+            Forgot your password?
+          </Link>
+        </div>
       </form>
 
       <p className="mt-8">

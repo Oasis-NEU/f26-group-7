@@ -34,6 +34,8 @@ numbered and run in order, like commits for the database.
 | `0015_admin_and_trending.sql` | Blocking (ends the friendship, stops requests and one-to-one messages, hides RSVPs, search and suggestions), reports (admins see them, `handle_report()`), engine runs for `/admin`, admins reading every event, `trending_events()` (counts only) and `search_people()` |
 | `0016_hardening.sql` | Rate limits (20 messages a minute, 30 friend requests, 20 reports and 5 posted events a day; refused with "Slow down: ..."), indexes for lookups by event and every link between tables, and `delete_my_account()` |
 | `0017_advisor_fixes.sql` | Fixes for what Supabase's advisors found: security rules that work out who you are once per query, one reading rule per table, trigger functions nobody can call, and a duplicate index (made by hand before migrations) dropped |
+| `0018_sports_talks_featured.sql` | Two more niches (Sports, Talks) and `featured` on events, for Home's spotlight |
+| `0019_account_safety.sql` | Suspending accounts (`banned_at`: no posting, messaging, requests, new chats, reports or profile changes), admins deleting reported messages and suspending people (`handle_report()`), friend requests counted even when cancelled (and notifying once a day), a limit of 30 new chats a day, and limits the database enforces: web-only event links, posted events' lengths, and profile photos only from your own upload |
 
 Before running `0008_postponed.sql`, run the read-only check at the top
 of the file: it confirms the name of the rule it replaces.
@@ -169,5 +171,11 @@ SQL Editor, with their username,
 
 ```sql
 update public.profiles set role = 'admin' where username = 'your_username';
+```
+
+**Suspending (0019).** On `/admin`, a reported person can be suspended, and a reported message deleted (with its sender suspended, if needed). A suspended person can still log in and look around, and sees a notice saying so. They can't post events, send messages or friend requests, start chats, report, or change their profile. To undo a suspension, in the SQL Editor:
+
+```sql
+update public.profiles set banned_at = null where username = 'their_username';
 ```
 

@@ -1,12 +1,20 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { logIn, signUp } from '../lib/auth'
+import {
+  logIn,
+  sendPasswordReset,
+  setNewPassword,
+  signUp,
+} from '../lib/auth'
 import { isUsernameTaken, updateMyProfile } from '../lib/profiles'
 import { AuthContext } from '../lib/useAuth'
 import Login from './Login'
+import NewPassword from './NewPassword'
 import Onboarding from './Onboarding'
+import ResetPassword from './ResetPassword'
 import Signup from './Signup'
+import { axeProblems } from '../test/axe'
 
 // Logging in, signing up and onboarding, with the accounts faked.
 vi.mock('../lib/supabase', () => ({ supabase: {} }))
@@ -14,6 +22,8 @@ vi.mock('../lib/auth', async (importOriginal) => ({
   ...(await importOriginal()),
   logIn: vi.fn(),
   signUp: vi.fn(),
+  sendPasswordReset: vi.fn(),
+  setNewPassword: vi.fn(),
 }))
 vi.mock('../lib/profiles', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -223,5 +233,69 @@ describe('Onboarding', () => {
       },
     })
     expect(screen.getByRole('heading', { name: 'Home' })).toBeVisible()
+  })
+})
+
+describe('Forgot your password', () => {
+  it('is linked from Log in', () => {
+    show(<Login />)
+    expect(
+      screen.getByRole('link', { name: 'Forgot your password?' }),
+    ).toHaveAttribute('href', '/reset-password')
+  })
+
+  it('emails a link, without saying whether the account exists', async () => {
+    sendPasswordReset.mockResolvedValue()
+    show(<ResetPassword />)
+    type('Email', ' jo@example.com ')
+    press('Send the link')
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'If there’s an Espial account for jo@example.com, we’ve sent it a link',
+    )
+    expect(sendPasswordReset).toHaveBeenCalledWith('jo@example.com')
+    expect(await axeProblems()).toEqual([])
+  })
+
+  it('checks the email first', async () => {
+    show(<ResetPassword />)
+    type('Email', 'nope')
+    press('Send the link')
+    expect(
+      await screen.findByText('That doesn’t look like an email address.'),
+    ).toBeVisible()
+    expect(sendPasswordReset).not.toHaveBeenCalled()
+  })
+
+  const LINKED = { loading: false, user: { id: 'me' }, profile: null }
+
+  it('lets the emailed link choose a new password', async () => {
+    setNewPassword.mockResolvedValue()
+    show(<NewPassword />, { auth: LINKED })
+    type('New password', 'short')
+    type('New password again', 'different')
+    press('Save password')
+    expect(
+      await screen.findByText('Passwords need at least 8 characters.'),
+    ).toBeVisible()
+    expect(screen.getByText('The two passwords don’t match.')).toBeVisible()
+    expect(setNewPassword).not.toHaveBeenCalled()
+
+    type('New password', 'a-good-long-one')
+    type('New password again', 'a-good-long-one')
+    press('Save password')
+    expect(
+      await screen.findByRole('heading', { name: 'Password changed' }),
+    ).toBeVisible()
+    expect(setNewPassword).toHaveBeenCalledWith('a-good-long-one')
+  })
+
+  it('says when the link didn’t work, and offers a new one', () => {
+    show(<NewPassword />)
+    expect(
+      screen.getByRole('heading', { name: 'That link didn’t work' }),
+    ).toBeVisible()
+    expect(
+      screen.getByRole('link', { name: 'Send a new link' }),
+    ).toHaveAttribute('href', '/reset-password')
   })
 })

@@ -18,6 +18,8 @@ export function toProfile(row) {
     notificationPrefs: row.notification_prefs ?? {},
     role: row.role,
     onboardedAt: row.onboarded_at ? new Date(row.onboarded_at) : null,
+    // When an admin suspended you (migration 0019). Yours only.
+    bannedAt: row.banned_at ? new Date(row.banned_at) : null,
   }
 }
 

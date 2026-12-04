@@ -10,8 +10,10 @@ import { NICHES } from '../lib/niches'
 import { STOP_OPTIONS } from '../lib/stops'
 import {
   EMPTY_POST,
+  MAX_ADDRESS,
   MAX_DESCRIPTION,
   MAX_TITLE,
+  MAX_VENUE,
   postProblems,
 } from '../lib/submit'
 import { usePostEvent } from '../lib/useNotifications'
@@ -122,12 +124,15 @@ export default function CreateEvent() {
           value={form.venue}
           onChange={set('venue')}
           error={problems.venue}
+          maxLength={MAX_VENUE}
         />
         <TextField
           label="Address (optional)"
           placeholder="Westland Ave, Boston"
           value={form.address}
           onChange={set('address')}
+          error={problems.address}
+          maxLength={MAX_ADDRESS}
         />
         <div className="grid gap-5 sm:grid-cols-2">
           <Select
