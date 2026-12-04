@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, timezone
+
 import pytest
 
 import database
@@ -87,3 +89,65 @@ def test_records_nothing_when_nothing_ran():
     client = FakeClient()
     database.record_runs(client, [], None, dry_run=False)
     assert client.requests == []
+
+
+# ── Checking the database and clearing out old events ──────────────────
+
+
+def test_a_missing_column_names_the_migration_to_run():
+    class Missing(Exception):
+        message = "column events.featured does not exist"
+
+    class Client:
+        def table(self, name):
+            raise Missing()
+
+    with pytest.raises(RuntimeError, match="Run the newest migration"):
+        database.check_columns(Client())
+
+
+def test_other_errors_pass_through_unchanged():
+    class Client:
+        def table(self, name):
+            raise ConnectionError("no network")
+
+    with pytest.raises(ConnectionError):
+        database.check_columns(Client())
+
+
+def test_the_column_check_passes_on_a_matching_database():
+    database.check_columns(FakeClient())
+
+
+NOW = datetime(2026, 12, 4, 12, tzinfo=timezone.utc)
+
+
+def over(source, source_id, days_ago, ends=True):
+    start = NOW - timedelta(days=days_ago)
+    return {
+        "source": source,
+        "source_id": source_id,
+        "start_at": start.isoformat(),
+        "ends_at": (start + timedelta(hours=2)).isoformat() if ends else None,
+    }
+
+
+def test_deletes_only_the_engines_long_over_events():
+    client = FakeClient(
+        [
+            over("bu", "old", 100),
+            over("bu", "old-no-end", 100, ends=False),
+            over("bu", "recent", 10),
+            over("bu", "coming", -3),
+            over("user", "old-post", 100),  # someone posted it: kept
+            over("ticketmaster", "last-night", 1),  # over: Ticketmaster's terms
+            over("ticketmaster", "tomorrow", -1),
+        ]
+    )
+    assert database.delete_past(client, ["bu", "ticketmaster"], NOW) == 3
+    assert set(client.rows) == {
+        ("bu", "recent"),
+        ("bu", "coming"),
+        ("user", "old-post"),
+        ("ticketmaster", "tomorrow"),
+    }

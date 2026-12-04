@@ -149,3 +149,17 @@ def test_trims_text_and_turns_blanks_into_none():
 
 def test_marks_adults_only():
     assert finish_one(adults_only=True)["adults_only"] is True
+
+
+def test_keeps_only_ordinary_web_links():
+    row = finish_one(source_url="javascript:alert(1)", image_url="data:image/png;base64,AAAA")
+    assert row["source_url"] is None and row["image_url"] is None
+    row = finish_one(source_url=" https://example.com/1 ", image_url="http://example.com/a.jpg")
+    assert row["source_url"] == "https://example.com/1"
+    assert row["image_url"] == "http://example.com/a.jpg"
+
+
+def test_the_database_check_looks_for_every_column_the_engine_saves():
+    import database
+
+    assert set(database.SAVED_COLUMNS.split(",")) == COLUMNS

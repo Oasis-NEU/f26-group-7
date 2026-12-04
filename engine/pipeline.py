@@ -18,6 +18,14 @@ def _clean(text):
     return text.strip() or None
 
 
+def _web_link(url):
+    """The link if it's an ordinary web address (http or https), else None:
+    a feed can't slip a javascript: or data: link onto a button."""
+    if url and url.strip().lower().startswith(("https://", "http://")):
+        return url.strip()
+    return None
+
+
 def _prices(event):
     """(price_min, price_max, is_free). All None when the price is unknown.
     With only one end known, it's used for both ("from $20" shows as $20)."""
@@ -106,7 +114,7 @@ def finish(candidates, start, end, skipped):
                 "niche": niche,
                 "kind": kind,
                 "description": _clean(event.get("description")),
-                "image_url": event.get("image_url"),
+                "image_url": _web_link(event.get("image_url")),
                 "venue": _clean(event.get("venue")),
                 "address": _clean(event.get("address")),
                 "lat": event["lat"],
@@ -127,7 +135,7 @@ def finish(candidates, start, end, skipped):
                 "change_new_venue": None,
                 "source": event["source"],
                 "source_id": event["source_id"],
-                "source_url": event.get("source_url"),
+                "source_url": _web_link(event.get("source_url")),
                 **spot,
             }
         )

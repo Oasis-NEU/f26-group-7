@@ -59,6 +59,13 @@ tail -n 40 engine/data/logs/engine.log              # the latest reports
 engine/schedule/uninstall.sh                        # turn it off
 ```
 
+Each scheduled run goes through `engine/schedule/run.sh`, which runs `run.py --retry`:
+- **After waking:** Wi-Fi can take a minute to come back, so it waits up to 3 minutes for the database to answer before starting.
+- **A failed source** gets one more try 10 minutes later.
+- **If the run still fails,** a Mac notification says so ("2 sources failed. Details in engine/data/logs/engine.log.").
+- **The log** is moved to `engine.log.1` once it passes 1 MB.
+- **After changing `run.sh` or `install.sh`,** run `install.sh` again.
+
 - **Reports:** each run's report is added to `engine/data/logs/engine.log`, which git ignores.
   Each source's report is also saved in the database (`engine_runs`, migration 0015) for the site's `/admin` page, dry runs included and marked as such. If that fails, the run still counts and the report ends with a note.
 - **Moving the repo:** run `install.sh` again, because the job remembers where the repo is.
@@ -77,7 +84,8 @@ The yellow alerts on the site come from four columns: `change_type`, `change_new
 
 - **The first time and venue stay saved.** That's how the site can show the old time crossed out next to "Delayed: now 9 PM".
 - **Off when first seen:** an event that's already cancelled or postponed the first time the engine sees it isn't saved at all.
-- **Taken-down events:** colleges usually cancel an event by deleting it. Sources that list every event in the dates searched (`LISTS_EVERYTHING`, true for the college calendars) are checked after each run. A saved, upcoming event that's missing from the listing entirely is marked `cancelled` and reported as "Gone from the source". An event that's still listed but now filtered out is left alone, and one that comes back is restored. Ticketmaster isn't checked this way yet; it marks its own cancellations.
+- **Taken-down events:** colleges usually cancel an event by deleting it. Sources that list every event in the dates searched (`LISTS_EVERYTHING`, true for the college calendars) are checked after each run. A saved, upcoming event that's missing from the listing entirely is marked `cancelled` and reported as "Gone from the source". An event that's still listed but now filtered out is left alone, and one that comes back is restored.
+  - **A broken listing isn't a wave of cancellations.** If a source lists nothing at all, or at least 5 of its upcoming events (and more than 30%) vanish at once, nothing is cancelled. The report says "Skipped the cancel check" and why, and the next run looks again. Ticketmaster isn't checked this way yet; it marks its own cancellations.
 
 ## Setup
 
@@ -103,7 +111,10 @@ engine/.venv/bin/python engine/run.py --source northeastern          # one sourc
 ```
 
 - **Dry run first.** Read its report before saving. A dry run works with no keys at all: without Supabase it can't tell new events from saved ones, so it counts them all as new.
-- **Failures:** if one source fails, its report says why and the others still run. The program then ends with exit code 1, which a scheduler can notice later.
+- **Failures:** if one source fails, its report says why and the others still run. The program then ends with exit code 1, which `run.sh` turns into a notification.
+- **The database is checked first:** if it's missing a column the engine saves (a new migration not run yet), the run stops with one line saying so, instead of every source failing.
+- **Old events are deleted:** after a full, real run, the engine deletes its own events that ended more than 90 days ago (or started then, with no end time). Ticketmaster's go as soon as they're over, as its terms ask. Events people posted are never deleted.
+- **Only web links are kept:** a `source_url` or `image_url` that isn't `http(s)://` is dropped.
 - **Seed rows are safe:** the engine only touches rows from its own sources, never the sample events (`source = 'seed'`).
 
 ## Adding a source

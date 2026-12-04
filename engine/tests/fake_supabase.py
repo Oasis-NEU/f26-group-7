@@ -41,6 +41,18 @@ class FakeQuery:
         self.checks.append((column, lambda v: v is not None and _time(v) < _time(value)))
         return self
 
+    def is_(self, column, value):
+        assert value == "null"
+        self.checks.append((column, lambda v: v is None))
+        return self
+
+    def limit(self, count):
+        return self
+
+    def delete(self):
+        self.action = ("delete",)
+        return self
+
     def upsert(self, rows, on_conflict):
         self.action = ("upsert", rows, on_conflict)
         return self
@@ -73,6 +85,10 @@ class FakeQuery:
                 key = (row["source"], row["source_id"])
                 self.client.rows[key] = {**self.client.rows.get(key, {}), **row}
             return SimpleNamespace(data=rows)
+        if kind == "delete":
+            matching = self._matching()
+            self.client.rows = {key: row for key, row in self.client.rows.items() if row not in matching}
+            return SimpleNamespace(data=matching)
         if kind == "update":
             matching = self._matching()
             for row in matching:

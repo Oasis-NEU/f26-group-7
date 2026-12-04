@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { engineHealth, toReport, toRun } from './admin'
 import { reasonLabel, toReportRow } from './reports'
+
+// Only the pure helpers are tested here, so no real Supabase connection
+// (and no .env) is needed.
+vi.mock('./supabase', () => ({ supabase: {} }))
 
 const now = new Date('2026-12-03T20:00:00Z')
 

@@ -43,6 +43,8 @@ npm run fetch-lines  # Re-download the T line shapes (only if the MBTA changes a
 4. `npm audit` should find nothing; `npm audit fix` (without `--force`) fixes most things.
 5. Try the change in the browser, with the keyboard as well as the mouse.
 
+GitHub runs steps 1 and 2 on every pull request (`.github/workflows/check.yml`) and shows a ✓ or ✗ on it. It needs no keys: the site's tests replace Supabase with fakes, and the engine's tests never go online. The database checks in step 3 still run here, because they use the real database.
+
 ## Current routes
 
 Anyone can see:
