@@ -11,7 +11,7 @@ def _load(name):
     return json.loads((SHARED / name).read_text(encoding="utf-8"))
 
 
-# The 13 niches, in the order the site shows them.
+# The niches, in the order the site shows them.
 NICHES = _load("niches.json")
 
 # The T stops: {"name", "line", "area", "lat", "lng"}.

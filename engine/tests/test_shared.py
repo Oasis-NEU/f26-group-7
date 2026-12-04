@@ -1,15 +1,18 @@
-from niches import KEYWORDS
+from niches import KEYWORDS, LAST_RESORT
 from shared_data import NICHES, STOPS
 
 LINES = {"GL B", "GL C", "GL D", "GL E", "GL", "RL", "OL", "BL"}
 
 
+GUESSABLE = set(KEYWORDS) | set(LAST_RESORT)
+
+
 def test_every_keyword_niche_is_a_real_niche():
-    assert set(KEYWORDS) <= set(NICHES)
+    assert GUESSABLE <= set(NICHES)
 
 
 def test_every_niche_can_be_guessed():
-    assert set(NICHES) <= set(KEYWORDS)
+    assert set(NICHES) <= GUESSABLE
 
 
 def test_stops_have_what_the_engine_needs():

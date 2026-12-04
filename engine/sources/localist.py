@@ -19,11 +19,14 @@ from zoneinfo import ZoneInfo
 import requests
 
 from niches import guess_niche
+from venues import locate
 
 BOSTON = ZoneInfo("America/New_York")
 
 PAGE_SIZE = 100  # Localist's largest page
 PAUSE_SECONDS = 0.25  # a short wait between pages, to be polite
+TRIES = 3  # a calendar that times out is tried again, this many times in all
+RETRY_SECONDS = 5  # waiting 5, then 10 seconds between tries
 
 # An event listed this many times in the dates searched (a museum show
 # listed daily, a daily yoga class) is ongoing, not a one-off: skipped, so
@@ -47,9 +50,12 @@ class Calendar:
     # listing has really been taken down (see run.py).
     LISTS_EVERYTHING = True
 
-    def __init__(self, name, address):
+    def __init__(self, name, address, campus=None):
         self.NAME = name  # saved in events.source; also keys the site's link label
         self.address = address
+        # (lat, lng) of a small campus, for listings in one of its rooms that
+        # the calendar doesn't map (see venues.py).
+        self.campus = campus
 
     def __repr__(self):
         return f"Calendar({self.NAME!r})"
@@ -62,7 +68,7 @@ class Calendar:
         while True:
             if page > 1:
                 pause(PAUSE_SECONDS)
-            data = self._get_page(get, page, start, end)
+            data = self._get_page(get, page, start, end, pause)
             entries += [item["event"] for item in data.get("events", [])]
             if page >= (data.get("page") or {}).get("total", 0):
                 break
@@ -80,26 +86,42 @@ class Calendar:
                     candidates.append(to_exhibition(self.NAME, entry))
             else:
                 candidates.append(to_candidate(self.NAME, entry, listings[entry["id"]]))
+        for candidate in candidates:
+            if candidate["lat"] is None or candidate["lng"] is None:
+                spot = locate(candidate["venue"], candidate["address"], self.campus)
+                if spot:
+                    candidate["lat"], candidate["lng"] = spot
         return candidates
 
-    def _get_page(self, get, page, start, end):
+    def _get_page(self, get, page, start, end, pause=time.sleep):
+        """One page of listings. A timeout, a dropped connection or a
+        server error (5xx) is tried again, up to TRIES times, a little
+        later each time; anything else fails straight away."""
         first_day = start.astimezone(BOSTON).date()
         days = (end.astimezone(BOSTON).date() - first_day).days + 1
         params = {"start": first_day.isoformat(), "days": days, "pp": PAGE_SIZE, "page": page}
-        try:
-            response = get(f"https://{self.address}/api/2/events", params=params, timeout=30)
-        except requests.RequestException as error:
-            raise RuntimeError(f"couldn't reach {self.address} ({type(error).__name__})") from None
-        if not response.ok:
-            raise RuntimeError(f"{self.address} answered {response.status_code} {response.reason}")
-        return response.json()
+        for attempt in range(1, TRIES + 1):
+            try:
+                response = get(f"https://{self.address}/api/2/events", params=params, timeout=30)
+            except requests.RequestException as error:
+                problem = f"couldn't reach {self.address} ({type(error).__name__})"
+            else:
+                if response.ok:
+                    return response.json()
+                problem = f"{self.address} answered {response.status_code} {response.reason}"
+                if response.status_code < 500:
+                    break
+            if attempt < TRIES:
+                pause(RETRY_SECONDS * attempt)
+        raise RuntimeError(problem)
 
 
 CALENDARS = [
     Calendar("northeastern", "calendar.northeastern.edu"),  # Fenway
     Calendar("massart", "calendar.massart.edu"),  # Fenway
     Calendar("suffolk", "events.suffolk.edu"),  # downtown
-    Calendar("emmanuel", "events.emmanuel.edu"),  # Longwood
+    # A small campus: unmapped rooms ("Loretto Lounge") are on it.
+    Calendar("emmanuel", "events.emmanuel.edu", campus=(42.3406848, -71.1029059)),  # Longwood
     Calendar("bu", "butodayevents.bu.edu"),  # Kenmore
 ]
 
@@ -135,10 +157,12 @@ def _status(entry):
 
 
 def _texts(entry):
-    """The title, the place and the college's own event types: "Exhibition"
-    suggests Galleries, "Admissions Event" trips the skip-words."""
+    """The title, the college's own event types, then the place, in that
+    order: niches are guessed from the first that says something, so
+    "Exhibition" (a type) beats "Art Museum" (a room), and the title beats
+    both. "Admissions Event" (a type) trips the skip-words."""
     types = [kind["name"] for kind in (entry.get("filters") or {}).get("event_types", [])]
-    return [entry.get("title"), entry.get("location_name"), *types]
+    return [entry.get("title"), *types, entry.get("location_name")]
 
 
 def _run(entry):
@@ -209,6 +233,7 @@ def to_candidate(source, entry, listings=1):
         "lng": _number(geo.get("longitude")),
         "description": description[:1000] or None,
         "image_url": entry.get("photo_url"),
+        "featured": bool(entry.get("featured")),
         "price_min": price_min,
         "price_max": price_max,
         "status": _status(entry),

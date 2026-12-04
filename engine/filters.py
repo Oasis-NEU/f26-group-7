@@ -14,6 +14,11 @@ SKIP_WORDS = [
     # not for students
     "alumni", "faculty", "staff", "donors?", "board meeting", "committee",
     "dissertation", "thesis", "defense", "gala", "fundraiser",
+    # academic talks for a department, not the public
+    "colloqui(um|a)", "seminar", "works? in progress", "brown bag", "journal club",
+    "grand rounds", "lab meeting", "rehearsal",
+    # run by resident assistants, for the people living in that hall
+    "ra", "residents? only",
     # online only
     "webinar", "zoom", "virtual", "online",
     # for kids or seniors

@@ -117,6 +117,9 @@ def finish(candidates, start, end, skipped):
                 "price_max": price_max,
                 "is_free": is_free,
                 "adults_only": bool(event.get("adults_only")),
+                # The source's own pick (a college's "featured" event), for
+                # Home's spotlight.
+                "featured": bool(event.get("featured")),
                 # The source's own news ("cancelled", "postponed"). Changed
                 # times and venues are worked out later, in changes.py.
                 "change_type": event.get("status"),

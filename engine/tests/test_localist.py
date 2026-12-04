@@ -61,7 +61,7 @@ def test_a_concert():
     assert c["address"] == "Huntington Ave, Boston, MA 02115"
     assert (c["lat"], c["lng"]) == (42.3418, -71.088)
     assert (c["price_min"], c["price_max"]) == (0, 0)
-    assert c["texts"] == ["University Orchestra", "Example Concert Hall", "Music"]
+    assert c["texts"] == ["University Orchestra", "Music", "Example Concert Hall"]
     assert c["description"] == "About University Orchestra."
     assert c["status"] is None and c["skip"] is None
 
@@ -197,9 +197,46 @@ def test_errors_name_the_calendar():
         raise requests.ConnectionError("no network")
 
     with pytest.raises(RuntimeError, match="calendar.example.edu answered 503"):
-        CALENDAR.fetch(START, END, get=down)
+        CALENDAR.fetch(START, END, get=down, pause=lambda s: None)
     with pytest.raises(RuntimeError, match="couldn't reach calendar.example.edu"):
-        CALENDAR.fetch(START, END, get=offline)
+        CALENDAR.fetch(START, END, get=offline, pause=lambda s: None)
+
+
+def test_a_timeout_is_tried_again():
+    calls = []
+    waits = []
+
+    def flaky(url, params, timeout):
+        calls.append(url)
+        if len(calls) == 1:
+            raise requests.ReadTimeout("slow")
+        return FakeResponse({"events": [], "page": {"current": 1, "total": 1}})
+
+    assert CALENDAR.fetch(START, END, get=flaky, pause=waits.append) == []
+    assert len(calls) == 2
+    assert waits == [5]
+
+
+def test_gives_up_after_three_tries_and_never_retries_a_refusal():
+    calls = []
+
+    def down(url, params, timeout):
+        calls.append(url)
+        return FakeResponse(status_code=503, reason="Service Unavailable")
+
+    with pytest.raises(RuntimeError):
+        CALENDAR.fetch(START, END, get=down, pause=lambda s: None)
+    assert len(calls) == 3
+
+    calls.clear()
+
+    def missing(url, params, timeout):
+        calls.append(url)
+        return FakeResponse(status_code=404, reason="Not Found")
+
+    with pytest.raises(RuntimeError, match="answered 404"):
+        CALENDAR.fetch(START, END, get=missing, pause=lambda s: None)
+    assert len(calls) == 1
 
 
 def test_each_college_is_its_own_source():
