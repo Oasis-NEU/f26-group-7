@@ -1,4 +1,10 @@
-import { dayLabel, groupByDay, isSameDay, shortDate } from '../lib/dates'
+import {
+  dayKey,
+  dayLabel,
+  groupByDay,
+  isSameDay,
+  shortDate,
+} from '../lib/dates'
 import EventRow from './EventRow'
 import { Button } from './ui/Button'
 import EmptyState from './ui/EmptyState'
@@ -89,7 +95,7 @@ export default function Timetable({
           const isToday = isSameDay(day.date, new Date())
           return (
             <li
-              key={day.date.toDateString()}
+              key={dayKey(day.date)}
               className="relative border-t-2 border-ink pl-10 md:grid md:grid-cols-[9.5rem_1fr]"
             >
               {/* The subway line and this day's station. The dot is the

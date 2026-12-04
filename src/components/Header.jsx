@@ -3,6 +3,7 @@ import { initials } from '../lib/names'
 import { useAuth } from '../lib/useAuth'
 import { useUnreadTotal } from '../lib/useMessages'
 import { useUnreadNotifications } from '../lib/useNotifications'
+import { useUnreadInTitle } from '../lib/pageTitle'
 import { BellIcon } from './Icons'
 import Logo from './Logo'
 import Avatar from './ui/Avatar'
@@ -43,6 +44,9 @@ function UnreadBadge() {
 function AccountArea() {
   const { loading, user, profile } = useAuth()
   const unread = useUnreadNotifications().data ?? 0
+  const unreadMessages = useUnreadTotal().data ?? 0
+  // "(3) Explore · Espial" in the tab, so it shows from another tab too.
+  useUnreadInTitle(user ? unread + unreadMessages : 0)
 
   if (loading) return null
 

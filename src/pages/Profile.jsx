@@ -12,6 +12,7 @@ import { postStatus } from '../lib/submit'
 import { shortDate } from '../lib/dates'
 import { Link } from 'react-router'
 import { useMyUpcoming } from '../lib/useMyEvents'
+import { usePageTitle } from '../lib/pageTitle'
 
 // Going, Interested and Saved, each only when it has something in it.
 function UpcomingEvents() {
@@ -84,6 +85,7 @@ function MyPosts() {
 // friends.
 export default function Profile() {
   const { profile } = useAuth()
+  usePageTitle('Your profile')
   const circle = useMyCircle()
   const [error, setError] = useState(null)
 

@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { dayLabel, formatTime } from '../lib/dates'
+import { bostonHour, dayLabel, formatTime } from '../lib/dates'
 import { directionsUrl } from '../lib/directions'
 import { actualEnd, actualStart, isHappening } from '../lib/schedule'
 import { ArrowUpRightIcon } from './Icons'
@@ -13,7 +13,7 @@ function whenText(event, now) {
   }
   const start = actualStart(event)
   const day = dayLabel(start)
-  const label = day === 'Today' && start.getHours() >= 17 ? 'Tonight' : day
+  const label = day === 'Today' && bostonHour(start) >= 17 ? 'Tonight' : day
   return `${label}, ${formatTime(start)}`
 }
 

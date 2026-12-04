@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { dayLabel, formatTime, shortDate } from '../../lib/dates'
+import { dayKey, dayLabel, formatTime, shortDate } from '../../lib/dates'
 import { MAX_MESSAGE, messagesByDay } from '../../lib/messages'
 import { useAuth } from '../../lib/useAuth'
 import { useConnection, useMyCircle } from '../../lib/useFriends'
@@ -300,7 +300,7 @@ export default function ChatView({ chatId }) {
       {messages.data && messages.data.length > 0 && (
         <div className="grid max-h-[50vh] gap-6 overflow-y-auto pr-1 lg:max-h-[60vh]">
           {messagesByDay(messages.data).map((day) => (
-            <section key={day.date.toDateString()} className="grid gap-3">
+            <section key={dayKey(day.date)} className="grid gap-3">
               <h3 className="text-center text-xs font-bold text-muted">
                 {dayLabel(day.date)}, {shortDate(day.date)}
               </h3>

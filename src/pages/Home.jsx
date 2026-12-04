@@ -35,6 +35,7 @@ import { useEventSearch } from '../lib/useEventSearch'
 import { useMyCircle } from '../lib/useFriends'
 import { useFriendRsvps, useTrending } from '../lib/useHome'
 import { useMyUpcoming } from '../lib/useMyEvents'
+import { usePageTitle } from '../lib/pageTitle'
 
 // "Welcome back, Jordan" when logged in, else what Espial is for.
 function headline(profile) {
@@ -153,6 +154,7 @@ function NothingInNiche({ filters, onChange }) {
 
 export default function Home() {
   const { profile } = useAuth()
+  usePageTitle('Small events near the T')
   const [params, setParams] = useSearchParams()
   const filters = readFilters(params)
   const search = useEventSearch(filters)

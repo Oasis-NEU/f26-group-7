@@ -12,6 +12,7 @@ import TextField from '../components/ui/TextField'
 import { daysFromNow } from '../lib/dates'
 import { LINES } from '../lib/lines'
 import { NICHES } from '../lib/niches'
+import { usePageTitle } from '../lib/pageTitle'
 
 // Every building block on one page, for the team. Not linked in the nav:
 // visit /styleguide.
@@ -46,6 +47,7 @@ function Section({ title, children }) {
 }
 
 export default function Styleguide() {
+  usePageTitle('Styleguide')
   const [niches, setNiches] = useState([])
   const [modalOpen, setModalOpen] = useState(false)
 

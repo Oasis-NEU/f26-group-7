@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { afterDrop } from './realtime'
 
 // Plans (a chat about one event, where everyone answers In, Maybe or Out)
 // and polls in group and plan chats (migration 0013). Only a chat's members
@@ -147,6 +148,6 @@ export function watchPolls(onChange) {
       { event: 'UPDATE', schema: 'public', table: 'polls' },
       () => onChange(),
     )
-    .subscribe()
+    .subscribe(afterDrop(onChange))
   return () => supabase.removeChannel(channel)
 }

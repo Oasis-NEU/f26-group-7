@@ -3,12 +3,14 @@ import { fetchMyProfile } from '../lib/profiles'
 import { supabase } from '../lib/supabase'
 import { AuthContext } from '../lib/useAuth'
 
+// { profile, failed }: `failed` when it couldn't be loaded (the network,
+// say), which isn't the same as having no profile yet.
 async function loadProfile() {
   try {
-    return await fetchMyProfile()
+    return { profile: await fetchMyProfile(), failed: false }
   } catch (error) {
     console.error(error)
-    return null
+    return { profile: null, failed: true }
   }
 }
 
@@ -17,6 +19,7 @@ async function loadProfile() {
 export default function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
+  const [profileFailed, setProfileFailed] = useState(false)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -34,6 +37,7 @@ export default function AuthProvider({ children }) {
 
       if (!userId) {
         setProfile(null)
+        setProfileFailed(false)
         setLoading(false)
         return
       }
@@ -44,7 +48,8 @@ export default function AuthProvider({ children }) {
       setTimeout(async () => {
         const loaded = await loadProfile()
         if (currentUserId !== userId) return // logged out meanwhile
-        setProfile(loaded)
+        setProfile(loaded.profile)
+        setProfileFailed(loaded.failed)
         setLoading(false)
       }, 0)
     })
@@ -52,14 +57,24 @@ export default function AuthProvider({ children }) {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  // Pages call this after saving profile changes.
+  // Pages call this after saving profile changes (and "Try again" after
+  // the profile didn't load).
   const refreshProfile = useCallback(async () => {
-    setProfile(await loadProfile())
+    const loaded = await loadProfile()
+    // A failed refresh keeps the profile already loaded, if there is one.
+    setProfile((before) => (loaded.failed ? before : loaded.profile))
+    setProfileFailed(loaded.failed)
   }, [])
 
   const value = useMemo(
-    () => ({ loading, user: session?.user ?? null, profile, refreshProfile }),
-    [loading, session, profile, refreshProfile],
+    () => ({
+      loading,
+      user: session?.user ?? null,
+      profile,
+      profileFailed,
+      refreshProfile,
+    }),
+    [loading, session, profile, profileFailed, refreshProfile],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

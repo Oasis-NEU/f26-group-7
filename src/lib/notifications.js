@@ -4,6 +4,7 @@ import { fetchPeople } from './friends'
 import { actualStart } from './schedule'
 import { changeMessage } from './status'
 import { supabase } from './supabase'
+import { afterDrop } from './realtime'
 
 // Notifications (migration 0014). The database makes them; people can
 // only read their own, mark them read, and switch kinds off in Settings.
@@ -164,6 +165,6 @@ export function watchNotifications(onChange) {
       { event: 'INSERT', schema: 'public', table: 'notifications' },
       () => onChange(),
     )
-    .subscribe()
+    .subscribe(afterDrop(onChange))
   return () => supabase.removeChannel(channel)
 }

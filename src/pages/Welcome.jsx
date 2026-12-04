@@ -1,9 +1,11 @@
 import { Link } from 'react-router'
 import { ButtonLink } from '../components/ui/Button'
 import { useAuth } from '../lib/useAuth'
+import { usePageTitle } from '../lib/pageTitle'
 
 export default function Welcome() {
   const { user } = useAuth()
+  usePageTitle('Welcome')
 
   return (
     <main className="mx-auto max-w-content px-4 py-12 md:px-10">

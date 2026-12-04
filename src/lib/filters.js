@@ -1,4 +1,10 @@
-import { shortDate } from './dates'
+import {
+  addDays,
+  bostonParts,
+  bostonTime,
+  shortDate,
+  startOfDay,
+} from './dates'
 import { WALK_METERS_PER_MINUTE } from './geo'
 import { NICHES } from './niches'
 import { findStop } from './stops'
@@ -58,10 +64,10 @@ function isDay(text) {
   )
 }
 
-// "2026-11-20" -> midnight at the start of Nov 20, on this computer's clock.
+// "2026-11-20" -> midnight at the start of Nov 20, on Boston's clock.
 function parseDay(text) {
   const [year, month, day] = text.split('-').map(Number)
-  return new Date(year, month - 1, day)
+  return bostonTime(year, month, day)
 }
 
 // URLSearchParams -> filters
@@ -107,18 +113,6 @@ export function hasFilters(filters) {
   return writeFilters(filters).toString() !== ''
 }
 
-function startOfDay(date) {
-  const day = new Date(date)
-  day.setHours(0, 0, 0, 0)
-  return day
-}
-
-function addDays(date, days) {
-  const later = new Date(date)
-  later.setDate(later.getDate() + days)
-  return later
-}
-
 // The times to search between: { from, to }, where `to` is the first
 // moment after the range.
 export function dateRange(filters, now = new Date()) {
@@ -130,7 +124,7 @@ export function dateRange(filters, now = new Date()) {
 
     case 'weekend': {
       // Saturday and Sunday. On a weekend, from today through Sunday.
-      const day = today.getDay() // 0 is Sunday, 6 is Saturday
+      const day = bostonParts(today).weekday // 0 is Sunday, 6 is Saturday
       if (day === 6) return { from: today, to: addDays(today, 2) }
       if (day === 0) return { from: today, to: addDays(today, 1) }
       const saturday = addDays(today, 6 - day)
@@ -166,8 +160,8 @@ export function whenText(filters, now = new Date()) {
       const { from, to } = dateRange(filters, now)
       const last = addDays(to, -1)
       if (from.getTime() === last.getTime()) return `on ${shortDate(from)}`
-      const sameMonth = from.getMonth() === last.getMonth()
-      const end = sameMonth ? last.getDate() : shortDate(last)
+      const sameMonth = bostonParts(from).month === bostonParts(last).month
+      const end = sameMonth ? bostonParts(last).day : shortDate(last)
       return `${shortDate(from)}–${end}`
     }
     default:

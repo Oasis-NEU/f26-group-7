@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -509,6 +515,14 @@ describe('onboarding', () => {
   it('is skipped once finished', async () => {
     visit('/onboarding', LOGGED_IN)
     expect(await pageTitle()).toBe('Welcome back, Jordan')
+  })
+
+  it('isn’t where a profile that didn’t load sends you', async () => {
+    const refreshProfile = vi.fn(async () => {})
+    visit('/', { ...LOGGED_IN, profile: null, profileFailed: true, refreshProfile })
+    expect(await pageTitle()).toBe('We couldn’t load your profile')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(refreshProfile).toHaveBeenCalled())
   })
 })
 

@@ -85,3 +85,16 @@ describe('Skip to content', () => {
     )
   })
 })
+
+describe('moving to another page', () => {
+  it('starts at the top, with focus on the page', () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    show('/fine')
+    expect(scrollTo).not.toHaveBeenCalled() // not on the first page
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Go to the broken page' }),
+    )
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
+    expect(document.activeElement).toBe(document.getElementById('content'))
+  })
+})

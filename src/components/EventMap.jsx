@@ -268,6 +268,8 @@ export default function EventMap({
   const [supported] = useState(canDrawMaps)
   // The map, once it has loaded and its layers are in.
   const [map, setMap] = useState(null)
+  // The map's streets didn't load (offline, or the map server is down).
+  const [failed, setFailed] = useState(false)
 
   // The newest onSelect, for the click handler that's only added once.
   const onSelectRef = useRef(onSelect)
@@ -294,8 +296,19 @@ export default function EventMap({
       })
     } catch (error) {
       console.error('The map could not start:', error)
+      // (Right after this effect, not during it.)
+      queueMicrotask(() => setFailed(true))
       return
     }
+
+    // An error before the map has loaded means it can't show at all. (Later
+    // ones are a missing tile here and there, which it retries itself.)
+    let loaded = false
+    created.on('error', (event) => {
+      if (loaded) return
+      console.error('The map could not load:', event.error)
+      setFailed(true)
+    })
 
     created.addControl(new AttributionControl({ compact: true }))
     created.addControl(
@@ -305,6 +318,8 @@ export default function EventMap({
     created.touchZoomRotate.disableRotation()
 
     created.on('load', () => {
+      loaded = true
+      setFailed(false)
       addLayers(created)
 
       // A click on a pin selects it; a click anywhere else clears it.
@@ -386,7 +401,17 @@ export default function EventMap({
       className={`relative overflow-hidden border-2 border-ink bg-map-land text-coal ${className}`}
     >
       {supported ? (
-        <div ref={containerRef} className="size-full" />
+        <>
+          <div ref={containerRef} className="size-full" />
+          {failed && (
+            <p
+              role="status"
+              className="absolute inset-0 grid place-items-center bg-map-land p-6 text-center text-sm font-bold"
+            >
+              The map couldn’t load. The list still has every event.
+            </p>
+          )}
+        </>
       ) : (
         <p className="grid size-full place-items-center p-6 text-center text-sm font-bold">
           This browser can’t show the map. The list has every event.

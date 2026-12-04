@@ -1,4 +1,6 @@
+import { dropDuplicates } from './duplicates'
 import { toSearchArgs } from './filters'
+import { afterDrop } from './realtime'
 import { supabase } from './supabase'
 
 // The columns the site uses. Not '*': the table also has a large `search`
@@ -96,7 +98,8 @@ export function toEvent(row) {
 // (500: with every station, a week can pass 200.)
 export const SEARCH_LIMIT = 500
 
-// Events matching the Home page's filters, soonest first:
+// Events matching the Home page's filters, soonest first, each shown once
+// even when two sources list it (duplicates.js):
 // { events, capped }, where `capped` means there were more than the limit.
 export async function searchEvents(filters, now = new Date()) {
   const { data, error } = await supabase
@@ -107,7 +110,7 @@ export async function searchEvents(filters, now = new Date()) {
 
   if (error) throw error
   return {
-    events: data.slice(0, SEARCH_LIMIT).map(toEvent),
+    events: dropDuplicates(data.slice(0, SEARCH_LIMIT).map(toEvent)),
     capped: data.length > SEARCH_LIMIT,
   }
 }
@@ -157,7 +160,7 @@ export function watchEvents(onChange, { waitMs = 2000, id } = {}) {
         timer = setTimeout(onChange, waitMs)
       },
     )
-    .subscribe()
+    .subscribe(afterDrop(onChange))
 
   return () => {
     clearTimeout(timer)
