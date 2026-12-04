@@ -5,7 +5,8 @@ import {
   freeThisWeek,
   friendsAreGoing,
   imageAt,
-  pickSpotlight,
+  pickSpotlights,
+  posterTitleSize,
   thisWeekend,
   tonight,
   topNiche,
@@ -36,37 +37,73 @@ function event(id, extra = {}) {
 
 const ids = (items) => items.map((item) => item.event.id)
 
-describe('pickSpotlight', () => {
-  it('puts your top recommendation first', () => {
-    const events = [event(1, { featured: true }), event(2)]
-    const pick = pickSpotlight(events, {
-      recommended: [{ event: events[1], notes: ['You like Live music'] }],
+describe('pickSpotlights', () => {
+  it('puts your top recommendations first, then featured, trending, soonest', () => {
+    const a = event(1, { start: at(4, 20) })
+    const b = event(2, { featured: true, start: at(5, 19) })
+    const c = event(3, { start: at(6, 19) })
+    const d = event(4, { start: at(7, 12) })
+    const picks = pickSpotlights([a, b, c, d], {
+      recommended: [{ event: c, notes: ['You like Live music'] }],
+      trending: [{ event: d, notes: ['12 going'] }],
       now,
     })
-    expect(pick).toMatchObject({
-      label: 'Recommended for you',
-      notes: ['You like Live music'],
-    })
-    expect(pick.event.id).toBe(2)
+    expect(picks.map((p) => [p.event.id, p.label])).toEqual([
+      [3, 'Recommended for you'],
+      [2, 'Featured'],
+      [4, 'Trending'],
+    ])
+    expect(picks[0].notes).toEqual(['You like Live music'])
   })
 
-  it('then a featured event, then trending, then the soonest with a photo', () => {
-    const plain = event(1, { start: at(3, 18) })
-    const featured = event(2, { featured: true, start: at(5, 19) })
-    expect(pickSpotlight([plain, featured], { now }).label).toBe('Featured')
-    const hot = { event: plain, notes: ['12 going'] }
-    expect(pickSpotlight([plain], { trending: [hot], now }).label).toBe(
-      'Trending',
+  it('fills up with the soonest, never repeating', () => {
+    const picks = pickSpotlights(
+      [event(1, { start: at(5, 19) }), event(2, { start: at(4, 19) })],
+      {
+        trending: [{ event: event(2, { start: at(4, 19) }), notes: [] }],
+        now,
+      },
     )
-    const noPhoto = event(3, { imageUrl: null, start: at(3, 16) })
-    expect(pickSpotlight([noPhoto, plain], { now }).event.id).toBe(1)
+    expect(picks.map((p) => p.event.id)).toEqual([2, 1])
+    expect(picks[1].label).toBe('Coming up')
   })
 
-  it('never picks something already under way, cancelled or an exhibition', () => {
+  it('only events with a real photo', () => {
+    const noPhoto = event(1, { imageUrl: null, featured: true })
+    expect(pickSpotlights([noPhoto], { now })).toEqual([])
+    expect(
+      pickSpotlights([noPhoto], {
+        recommended: [{ event: noPhoto, notes: [] }],
+        now,
+      }),
+    ).toEqual([])
+  })
+
+  it('never something already under way, cancelled or an exhibition', () => {
     const underway = event(1, { start: at(3, 13), featured: true })
     const off = event(2, { change: { type: 'cancelled' }, featured: true })
     const show = event(3, { onView: true, featured: true })
-    expect(pickSpotlight([underway, off, show], { now })).toBeNull()
+    expect(pickSpotlights([underway, off, show], { now })).toEqual([])
+  })
+
+  it('at most three', () => {
+    const many = [1, 2, 3, 4, 5].map((id) =>
+      event(id, { start: at(4, 12 + id) }),
+    )
+    expect(pickSpotlights(many, { now })).toHaveLength(3)
+  })
+})
+
+describe('posterTitleSize', () => {
+  it('shrinks as titles get longer, so they always fit', () => {
+    const sizes = [
+      'Bingo!',
+      'Boston Ballet’s Nutcracker',
+      'A Very Long Title For A Community Event Here',
+      'x'.repeat(120),
+    ].map(posterTitleSize)
+    expect(sizes).toEqual([...sizes].sort((a, b) => b - a))
+    expect(sizes[0]).toBeGreaterThan(sizes[3])
   })
 })
 

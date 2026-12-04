@@ -19,7 +19,15 @@ function Arrow({ direction, label, onClick }) {
 // A row of photo cards that scrolls sideways (swipe on phones, arrows on
 // bigger screens). `items` is [{ event, notes }]; nothing shows without
 // any. `seeAll` ({ to, label }) links to the full list.
-export default function EventRail({ id, title, intro, items, seeAll }) {
+// The short colored bar before a row's title: the T lines, in turn.
+const ACCENTS = [
+  'bg-green-line',
+  'bg-red-line',
+  'bg-orange-line',
+  'bg-blue-line',
+]
+
+export default function EventRail({ id, title, intro, items, seeAll, accent }) {
   const list = useRef(null)
   if (items.length === 0) return null
 
@@ -35,10 +43,19 @@ export default function EventRail({ id, title, intro, items, seeAll }) {
   }
 
   return (
-    <section aria-labelledby={id} className="pb-10">
+    <section aria-labelledby={id} className="scroll-mt-4 pb-10">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div>
-          <h2 id={id} className="text-title font-extrabold">
+          <h2
+            id={id}
+            className="flex items-center gap-3 text-title font-extrabold"
+          >
+            {accent !== undefined && (
+              <span
+                aria-hidden="true"
+                className={`h-6 w-2 shrink-0 ${ACCENTS[accent % ACCENTS.length]}`}
+              />
+            )}
             {title}
           </h2>
           {intro && <p className="mt-1 text-[15px]">{intro}</p>}

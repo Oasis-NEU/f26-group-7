@@ -22,7 +22,7 @@ const STOP_CHOICES = STOPS.map((stop) => ({
 
 // The search box keeps its own text while you type, and tells the page
 // once you pause, so every keystroke isn't a new search.
-function SearchBox({ value, onSearch }) {
+function SearchBox({ value, onSearch, hideLabel = false }) {
   const [text, setText] = useState(value)
   const [seen, setSeen] = useState(value)
   const timer = useRef(null)
@@ -48,6 +48,7 @@ function SearchBox({ value, onSearch }) {
   return (
     <TextField
       label="Search"
+      hideLabel={hideLabel}
       type="search"
       placeholder="Vinyl, jazz, thrift…"
       value={text}
@@ -56,8 +57,6 @@ function SearchBox({ value, onSearch }) {
   )
 }
 
-// Every filter for the Home page. `onChange(changes, { replace })`
-// updates some filters; `homeStop` is where distance starts by default.
 // How many of When, Distance and Price are set away from the defaults.
 function moreInUse(filters) {
   return [
@@ -67,7 +66,18 @@ function moreInUse(filters) {
   ].filter(Boolean).length
 }
 
-export default function FilterBar({ filters, onChange, homeStop }) {
+// Every filter for Home and Explore. `onChange(changes, { replace })`
+// updates some filters; `homeStop` is where distance starts by default;
+// `counts` adds how many events each niche has. `compact` packs it into a
+// toolbar (Explore): the search beside the buttons, and the niches on one
+// line that scrolls sideways.
+export default function FilterBar({
+  filters,
+  onChange,
+  homeStop,
+  counts = null,
+  compact = false,
+}) {
   const inUse = moreInUse(filters)
   // When, Distance and Price sit behind "More filters", so search and the
   // niches come first; they're open whenever one of them is in use.
@@ -85,40 +95,61 @@ export default function FilterBar({ filters, onChange, homeStop }) {
     onChange({ walk, near: filters.near || homeStop || 'Park Street' })
   }
 
-  return (
-    <div className="grid gap-5">
-      <SearchBox
-        value={filters.q}
-        onSearch={(q) => onChange({ q }, { replace: true })}
-      />
-
-      <NicheTabs
-        selected={filters.niches}
-        onChange={(niches) => onChange({ niches })}
-      />
-
-      <div className="flex flex-wrap gap-3">
+  const buttons = (
+    <div className="flex flex-wrap gap-3">
+      <Button
+        variant="outline"
+        aria-expanded={showMore}
+        aria-controls={moreId}
+        className="px-3 py-2 text-sm"
+        onClick={() => setOpen(!showMore)}
+        disabled={inUse > 0}
+      >
+        {showMore ? 'Fewer filters' : 'More filters'}
+        {inUse > 0 && ` (${inUse})`}
+      </Button>
+      {hasFilters(filters) && (
         <Button
           variant="outline"
-          aria-expanded={showMore}
-          aria-controls={moreId}
           className="px-3 py-2 text-sm"
-          onClick={() => setOpen(!showMore)}
-          disabled={inUse > 0}
+          onClick={() => onChange(DEFAULT_FILTERS)}
         >
-          {showMore ? 'Fewer filters' : 'More filters'}
-          {inUse > 0 && ` (${inUse})`}
+          Clear filters
         </Button>
-        {hasFilters(filters) && (
-          <Button
-            variant="outline"
-            className="px-3 py-2 text-sm"
-            onClick={() => onChange(DEFAULT_FILTERS)}
-          >
-            Clear filters
-          </Button>
-        )}
-      </div>
+      )}
+    </div>
+  )
+  const search = (
+    <SearchBox
+      value={filters.q}
+      onSearch={(q) => onChange({ q }, { replace: true })}
+      hideLabel={compact}
+    />
+  )
+  const niches = (
+    <NicheTabs
+      selected={filters.niches}
+      onChange={(niches) => onChange({ niches })}
+      counts={counts}
+      oneLine={compact}
+    />
+  )
+
+  return (
+    <div className={`grid ${compact ? 'gap-3' : 'gap-5'}`}>
+      {compact ? (
+        <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+          {search}
+          {buttons}
+        </div>
+      ) : (
+        <>
+          {search}
+          {niches}
+          {buttons}
+        </>
+      )}
+      {compact && niches}
 
       <div
         id={moreId}

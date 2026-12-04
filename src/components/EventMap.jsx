@@ -25,6 +25,7 @@ import {
   onViewText,
 } from '../lib/schedule'
 import AlertChip from './AlertChip'
+import EventImage from './EventImage'
 import LineBadge from './LineBadge'
 
 // The streets underneath: OpenFreeMap's light "Positron" style, built from
@@ -196,13 +197,18 @@ function SelectedCard({ event, compact, onClose }) {
   return (
     <section
       aria-label="Selected event"
-      className={`absolute top-3 right-14 left-3 max-w-80 border-2 border-ink bg-paper text-ink ${compact ? 'px-3 py-2' : 'p-4'}`}
+      className={`absolute top-3 right-14 left-3 max-w-80 overflow-hidden border-2 border-ink bg-paper text-ink ${compact ? 'px-3 py-2' : 'p-4'}`}
     >
+      {!compact && (
+        <div className="-mx-4 -mt-4 mb-3 aspect-16/9 overflow-hidden border-b-2 border-ink">
+          <EventImage event={event} />
+        </div>
+      )}
       <button
         type="button"
         onClick={onClose}
         aria-label="Close"
-        className="absolute top-1 right-2 px-1 text-xl leading-none font-bold"
+        className="absolute top-1 right-2 z-10 bg-paper px-1.5 text-xl leading-none font-bold"
       >
         ×
       </button>
@@ -357,6 +363,16 @@ export default function EventMap({
   // in view, so the map stays still.
   const selected = events.find((event) => event.id === selectedId) ?? null
   const selectedSpot = selected?.location
+
+  // Esc closes the selected event's card.
+  useEffect(() => {
+    if (!selected) return
+    function close(key) {
+      if (key.key === 'Escape') onSelectRef.current?.(null)
+    }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [selected])
   useEffect(() => {
     if (!map || !selectedSpot) return
     const spot = [selectedSpot.lng, selectedSpot.lat]

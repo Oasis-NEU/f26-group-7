@@ -16,7 +16,7 @@ You need Node.js 20 or newer, Python 3.13, and a [Supabase](https://supabase.com
 
    The public key is meant for browsers; the security rules decide what it can do.
 
-3. **The database** (skip on the team's project, which is already set up): in Supabase's SQL Editor, run every file in `supabase/migrations/` in order, `0001` to the newest, then `supabase/seed.sql` for sample events. `select * from schema_migrations` shows what's been run. See [supabase/README.md](supabase/README.md).
+3. **The database** (skip on the team's project, which is already set up): in Supabase's SQL Editor, run every file in `supabase/migrations/` in order, `0001` to the newest, then (on a database of your own, not the team's) `supabase/seed.sql` for sample events. `select * from schema_migrations` shows what's been run. See [supabase/README.md](supabase/README.md).
 4. **Run it:** `npm run dev`, then open the address it prints.
 5. **The engine** (optional, for real events): see [engine/README.md](engine/README.md). It needs Python, its own `engine/.env` with the **secret** key, and can run by itself twice a day.
 6. **Sample people** (optional, for trying friends, chats and `/admin`): `engine/.venv/bin/python supabase/sample_people.py`. Sample Dev is an admin.

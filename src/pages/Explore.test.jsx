@@ -102,16 +102,16 @@ describe('Explore', () => {
     ).toBeVisible()
     expect(await within(map()).findAllByRole('button')).toHaveLength(2)
     expect(
-      within(row('Greenway walking tour')).getByText('Not on the map'),
+      within(row('Greenway walking tour')).getByText('No pin'),
     ).toBeVisible()
   })
 
-  it('marks the pin when "Show on map" is pressed', async () => {
+  it('marks the pin when its "Map" button is pressed', async () => {
     visit()
     await screen.findByText('Pin: Record swap at a noodle bar')
     fireEvent.click(
       within(row('Record swap at a noodle bar')).getByRole('button', {
-        name: 'Show on map',
+        name: 'Show Record swap at a noodle bar on the map',
       }),
     )
     expect(screen.getByText('Selected pin: 2')).toBeVisible()
@@ -159,5 +159,25 @@ describe('Explore', () => {
       await screen.findByText(/Something went wrong loading events/),
     ).toBeVisible()
     expect(screen.getByRole('status')).toHaveTextContent('Events didn’t load.')
+  })
+
+  it('marks the pin when the row itself is clicked', async () => {
+    visit()
+    await screen.findByText('Pin: Record swap at a noodle bar')
+    fireEvent.click(row('Record swap at a noodle bar'))
+    expect(screen.getByText('Selected pin: 2')).toBeVisible()
+  })
+
+  it('keeps the filters in a toolbar, and switches List and Map on phones', async () => {
+    visit()
+    await screen.findByText('Pin: Record swap at a noodle bar')
+    expect(screen.getByRole('region', { name: 'Filters' })).toContainElement(
+      screen.getByRole('heading', { name: 'Explore' }),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Map' }))
+    expect(screen.getByRole('button', { name: 'Map' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   })
 })

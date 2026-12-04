@@ -160,14 +160,15 @@ describe('pages anyone can see', () => {
     expect(
       await screen.findByText('0 results for “vinyl” this weekend.'),
     ).toBeVisible()
-    expect(searchEvents).toHaveBeenLastCalledWith(
+    // (Home also runs the same search without niches, for the counts.)
+    expect(searchEvents).toHaveBeenCalledWith(
       expect.objectContaining({
         q: 'vinyl',
         when: 'weekend',
         niches: ['Records'],
       }),
     )
-    expect(screen.getByRole('button', { name: 'Records' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /^Records/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
@@ -365,6 +366,8 @@ describe('pages that need an account', () => {
       line: 'GL E',
       stop: 'Symphony',
       onView: false,
+      // The spotlight only shows events with a real photo.
+      imageUrl: 'https://example.org/crates.jpg',
     }
 
     // A second event a day later, also at Symphony: when one event takes
@@ -374,6 +377,7 @@ describe('pages that need an account', () => {
       id: 10,
       title: 'Zine swap',
       niche: 'Books',
+      imageUrl: null, // so it's never in the spotlight, only the rows
       start: new Date(start.getTime() + 86_400_000),
       end: new Date(start.getTime() + 93_600_000),
     }
@@ -403,7 +407,7 @@ describe('pages that need an account', () => {
     it('spotlights your top recommendation, with why', async () => {
       thisWeek()
       visit('/', LOGGED_IN)
-      const spotlight = await screen.findByRole('region', {
+      const spotlight = await screen.findByRole('group', {
         name: 'Crate digging night',
       })
       expect(within(spotlight).getByText('Recommended for you')).toBeVisible()
@@ -446,7 +450,7 @@ describe('pages that need an account', () => {
       fetchTrending.mockResolvedValue([trend(nearby, 5), trend(later, 2)])
       visit('/')
       // The top trending event takes the spotlight; the next is in the row.
-      const spotlight = await screen.findByRole('region', {
+      const spotlight = await screen.findByRole('group', {
         name: 'Crate digging night',
       })
       expect(within(spotlight).getByText('Trending')).toBeVisible()
@@ -458,6 +462,19 @@ describe('pages that need an account', () => {
       expect(
         screen.queryByRole('region', { name: 'Recommended for you' }),
       ).toBeNull()
+    })
+
+    it('says so, kindly, when a niche has nothing this week', async () => {
+      visit('/?niche=Thrift', LOGGED_IN)
+      expect(
+        await screen.findByText('No Thrift events this week yet'),
+      ).toBeVisible()
+      expect(
+        screen.getByRole('button', { name: 'Look at the next 30 days' }),
+      ).toBeVisible()
+      expect(
+        screen.getByRole('link', { name: 'Know one? Post it' }),
+      ).toHaveAttribute('href', '/events/new')
     })
 
     it('are hidden while filters are on', async () => {

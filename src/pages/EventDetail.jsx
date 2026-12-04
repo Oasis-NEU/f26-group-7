@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import AlertChip from '../components/AlertChip'
+import EventImage from '../components/EventImage'
 import { ArrowUpRightIcon } from '../components/Icons'
 import LineBadge from '../components/LineBadge'
 import FriendsGoing from '../components/FriendsGoing'
@@ -11,6 +12,7 @@ import ShareInChat from '../components/ShareInChat'
 import { Button, ButtonLink } from '../components/ui/Button'
 import { downloadIcs, googleCalendarUrl } from '../lib/calendar'
 import { timeRange } from '../lib/dates'
+import { dateChip } from '../lib/rails'
 import { directionsUrl } from '../lib/directions'
 import { priceText } from '../lib/prices'
 import {
@@ -32,14 +34,6 @@ function Page({ children }) {
       </Link>
       {children}
     </main>
-  )
-}
-
-function Tag({ children }) {
-  return (
-    <span className="border-2 border-ink px-2.5 py-1 text-sm font-bold">
-      {children}
-    </span>
   )
 }
 
@@ -133,11 +127,24 @@ export default function EventDetail() {
 
   return (
     <Page>
-      <div className="mt-8 flex flex-wrap gap-2">
-        <Tag>{event.niche}</Tag>
-        {event.adultsOnly && <Tag>21+</Tag>}
+      {/* A wide banner: the photo (or a poster), with the niche and date. */}
+      <div className="relative mt-6 aspect-16/9 max-h-[30rem] w-full overflow-hidden border-2 border-ink sm:aspect-[21/9]">
+        <EventImage event={event} size="hero" eager />
+        <p className="absolute top-3 left-3 flex flex-wrap gap-2">
+          <span className="bg-alert px-2.5 py-1 text-sm font-extrabold tracking-wide text-coal uppercase">
+            {event.onView ? 'On view' : dateChip(event, now)}
+          </span>
+          <span className="bg-ink px-2.5 py-1 text-sm font-extrabold tracking-wide text-on-ink uppercase">
+            {event.niche}
+          </span>
+          {event.adultsOnly && (
+            <span className="bg-coal px-2.5 py-1 text-sm font-extrabold text-white">
+              21+
+            </span>
+          )}
+        </p>
       </div>
-      <h1 className="mt-4 text-display font-extrabold text-balance">
+      <h1 className="mt-6 text-4xl leading-[1.02] font-extrabold tracking-tight text-balance [overflow-wrap:anywhere] md:text-6xl">
         {event.title}
       </h1>
       {event.change && <AlertChip change={event.change} />}
@@ -193,14 +200,8 @@ export default function EventDetail() {
           )}
         </div>
 
-        <aside className="grid content-start gap-3">
-          {event.imageUrl && (
-            <img
-              src={event.imageUrl}
-              alt=""
-              className="mb-3 aspect-4/3 w-full border-2 border-ink object-cover"
-            />
-          )}
+        {/* The actions, on a cream ticket so they stand out. */}
+        <aside className="surface-cream grid content-start gap-3 self-start border-2 border-ink p-5">
           {canGo && (
             <>
               <RsvpButtons eventId={event.id} />
@@ -236,7 +237,7 @@ export default function EventDetail() {
               kind="event"
               targetId={event.id}
               what="this event"
-              className="mt-3 justify-self-start"
+              className="mt-3 justify-self-start text-muted"
             />
           )}
         </aside>

@@ -29,35 +29,37 @@ const card = (event, notes) => ({
   notes: notes ?? defaultNotes(event),
 })
 
-// The one event at the top of Home, and why it's there:
-// { event, label, notes }, or null with nothing to show. Your top
-// recommendation first (logged in), then a source's own highlight
-// (soonest), then the top trending event, then the soonest event with a
-// photo. Never one that's already under way: it should be worth going to.
-export function pickSpotlight(
+export const SPOTLIGHT_PICKS = 3
+
+// The events at the top of Home (a carousel), and why each is there:
+// [{ event, label, notes }], at most SPOTLIGHT_PICKS, possibly none. Only
+// events with a real photo (a made-up poster doesn't make a good
+// headline), never one already under way. In order: your top
+// recommendations (logged in), a source's own highlights (soonest), the
+// most trending, then the soonest.
+export function pickSpotlights(
   events,
   { recommended = [], trending = [], now = new Date() } = {},
 ) {
-  const live = upcoming(events, now).filter((e) => !isHappening(e, now))
+  const live = upcoming(events, now).filter(
+    (e) => e.imageUrl && !isHappening(e, now),
+  )
   const ids = new Set(live.map((e) => e.id))
-  const forYou = recommended.find(({ event }) => ids.has(event.id))
-  if (forYou) {
-    return {
-      event: forYou.event,
-      label: 'Recommended for you',
-      notes: forYou.notes,
-    }
+  const picks = []
+  const add = (event, label, notes) => {
+    if (picks.length >= SPOTLIGHT_PICKS || !ids.has(event.id)) return
+    if (picks.some((pick) => pick.event.id === event.id)) return
+    picks.push({ event, label, notes })
   }
-  const featured = live.find((e) => e.featured && e.imageUrl)
-  if (featured) {
-    return { event: featured, label: 'Featured', notes: defaultNotes(featured) }
+  for (const { event, notes } of recommended.slice(0, 2)) {
+    add(event, 'Recommended for you', notes)
   }
-  const hot = trending.find(({ event }) => ids.has(event.id))
-  if (hot) return { event: hot.event, label: 'Trending', notes: hot.notes }
-  const next = live.find((e) => e.imageUrl) ?? live[0]
-  return next
-    ? { event: next, label: 'Coming up', notes: defaultNotes(next) }
-    : null
+  for (const event of live.filter((e) => e.featured)) {
+    add(event, 'Featured', defaultNotes(event))
+  }
+  for (const { event, notes } of trending) add(event, 'Trending', notes)
+  for (const event of live) add(event, 'Coming up', defaultNotes(event))
+  return picks
 }
 
 // Today's events that haven't finished: on now, or starting later today.
@@ -169,4 +171,16 @@ export function dateChip(event, now = new Date()) {
     day: 'numeric',
   })
   return `${day} · ${time}`
+}
+
+// How big a poster's title is, as a share of the poster's own width
+// (container query units), so it fits whatever size the poster is: short
+// titles big, long ones smaller. Four lines at most.
+export function posterTitleSize(title = '') {
+  const length = title.length
+  if (length <= 14) return 13
+  if (length <= 28) return 10.5
+  if (length <= 48) return 8.5
+  if (length <= 80) return 7
+  return 6
 }

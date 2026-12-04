@@ -28,6 +28,15 @@ const WEIGHTS = {
 
 const nameOf = (person) => firstName(person.displayName) || person.username
 
+// A title short enough to quote in a reason: "Like NU Orchestra, …".
+export function shorten(title, most = 32) {
+  if (title.length <= most) return title
+  return `${title
+    .slice(0, most)
+    .replace(/[\s/|,:;–-]+\S*$/, '')
+    .trimEnd()}…`
+}
+
 // "Ben", "Ben and Dev", "Ben and 2 friends", with "is"/"are" + `verb`.
 export function friendsText(names, verb) {
   if (names.length === 1) return `${names[0]} is ${verb}`
@@ -81,7 +90,7 @@ export function reasonsFor(event, context) {
     if (like) {
       const into = mine.going.includes(like) ? 'going to' : 'interested in'
       reasons.push({
-        text: `Like ${like.title}, which you’re ${into}`,
+        text: `Like ${shorten(like.title)}, which you’re ${into}`,
         weight: WEIGHTS.similar,
       })
     }

@@ -10,7 +10,8 @@ import LineBadge from './LineBadge'
 export default function EventCard({ event, notes = [], now = new Date() }) {
   return (
     <article className="group relative flex h-full flex-col">
-      <div className="relative aspect-4/3 overflow-hidden border-2 border-ink bg-rule-light">
+      {/* On hover the photo lifts off a cream "shadow" behind it. */}
+      <div className="relative aspect-4/3 overflow-hidden border-2 border-ink bg-rule-light shadow-[0_0_0_0_var(--color-ink)] transition-[translate,box-shadow] duration-200 group-hover:-translate-x-1 group-hover:-translate-y-1 group-hover:shadow-[6px_6px_0_0_var(--color-ink)] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-hover:translate-y-0">
         <div className="h-full w-full transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
           <EventImage event={event} />
         </div>

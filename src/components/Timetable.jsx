@@ -30,6 +30,7 @@ export default function Timetable({
   filtered,
   onClear,
   hasOnView = false,
+  empty = null,
 }) {
   if (status === 'loading') return <Placeholders />
 
@@ -42,6 +43,8 @@ export default function Timetable({
   }
 
   if (events.length === 0) {
+    // The page's own message, such as "No Thrift events this week yet".
+    if (empty) return empty
     if (hasOnView) {
       return (
         <p className="py-4 text-lg">

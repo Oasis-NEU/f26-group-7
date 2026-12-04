@@ -169,13 +169,22 @@ describe('fetchEvent', () => {
 describe('watchEvents', () => {
   it('can watch just one event', () => {
     const stop = watchEvents(() => {}, { id: 12 })
-    expect(fake.channelName).toBe('event-12')
+    expect(fake.channelName).toMatch(/^event-12-\d+$/)
     expect(fake.filter).toMatchObject({ table: 'events', filter: 'id=eq.12' })
     stop()
   })
 
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('gives every watcher its own channel (Supabase can’t share one)', () => {
+    const first = watchEvents(() => {})
+    const one = fake.channelName
+    const second = watchEvents(() => {})
+    expect(fake.channelName).not.toBe(one)
+    first()
+    second()
   })
 
   it('reloads once after a burst of changes goes quiet', () => {
