@@ -25,6 +25,9 @@ import settings
 from . import NotSetUp
 
 NAME = "jambase"
+# JamBase's terms: images belong to third parties, so a public site keeps
+# its own copies instead of loading them from JamBase (images.py).
+KEEP_IMAGE_COPIES = True
 API = "https://api.data.jambase.com/v3/events"
 USER_AGENT = "Espial event engine (student project; github.com/Oasis-NEU/f26-group-7)"
 

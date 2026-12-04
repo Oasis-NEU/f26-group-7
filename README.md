@@ -45,6 +45,22 @@ npm run fetch-lines  # Re-download the T line shapes (only if the MBTA changes a
 
 GitHub runs steps 1 and 2 on every pull request (`.github/workflows/check.yml`) and shows a ✓ or ✗ on it. It needs no keys: the site's tests replace Supabase with fakes, and the engine's tests never go online. The database checks in step 3 still run here, because they use the real database.
 
+## Deploying
+
+The live site is **https://espial-boston.vercel.app**, hosted on [Vercel](https://vercel.com) (free plan).
+
+- **How it updates:** every merge into `main` deploys by itself in about a minute. Each pull request also gets its own preview link, posted on the PR. Previews use the same database as the live site.
+- **Settings:** in `vercel.json`:
+  - **Addresses:** any address loads the site, so refreshing `/events/123` works.
+  - **Security headers:** the page may only load its own code, Supabase and the map's tiles, and other sites can't put it in a frame.
+  - **Caching:** files in `/assets` are kept for a year, since their names change with every build.
+- **Link previews:** when iMessage, Discord, Slack or a search engine fetches `/events/:id`, `vercel.json` sends it to `api/event.js`. That returns a small page with the event's title, time, place and photo, plus schema.org Event details for Google's event search. People always get the site itself. (`api/_preview.js`; files starting with `_` aren't functions.)
+- **Vercel's settings** (Project → Settings → Environment Variables): `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, the same public values as `.env`, for Production and Preview. Never the secret key.
+- **Supabase's settings** (Authentication → URL Configuration):
+  - **Site URL:** `https://espial-boston.vercel.app`.
+  - **Redirect URLs:** `https://espial-boston.vercel.app/**` and `http://localhost:5173/**`, so password-reset and sign-up confirmation links work on both.
+- **Email:** sign-up confirmations and password resets are sent through an Espial Gmail account (Authentication → Emails → SMTP Settings), because Supabase's built-in email only reaches the project's own team.
+
 ## Current routes
 
 Anyone can see:

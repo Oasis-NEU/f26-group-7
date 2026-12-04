@@ -399,3 +399,17 @@ def test_a_dry_run_deletes_nothing(monkeypatch, capsys, two_sources):
     monkeypatch.setattr(database, "connect", lambda: client)
     run.main(["--dry-run"])
     assert ("alpha", "old") in client.rows
+
+
+# ── Sources whose photos we keep copies of ─────────────────────────────
+
+
+def test_copies_photos_only_for_sources_that_ask_and_only_when_saving(monkeypatch):
+    copied = []
+    monkeypatch.setattr(run.images, "keep_copies", lambda client, name, rows, stored, skipped: copied.append(name))
+    keeper = SimpleNamespace(NAME="alpha", fetch=ALPHA.fetch, KEEP_IMAGE_COPIES=True)
+    run.run_source(keeper, FakeClient(), START, END, dry_run=True)
+    run.run_source(ALPHA, FakeClient(), START, END, dry_run=False)
+    assert copied == []
+    run.run_source(keeper, FakeClient(), START, END, dry_run=False)
+    assert copied == ["alpha"]

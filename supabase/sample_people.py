@@ -300,7 +300,8 @@ def make(client):
         ).user
         # The sign-up trigger made an empty profile; fill it in.
         client.table("profiles").update(
-            {**profile, "username": f"sample_{key}", "onboarded_at": now}
+            # is_sample (0020): hidden from real people.
+            {**profile, "username": f"sample_{key}", "onboarded_at": now, "is_sample": True}
         ).eq("id", user.id).execute()
         saved[key] = {"email": email(key), "password": password, "id": user.id}
         print(f"made {email(key)} (@sample_{key}, {profile['privacy']})")

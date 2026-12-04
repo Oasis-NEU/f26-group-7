@@ -36,6 +36,7 @@ numbered and run in order, like commits for the database.
 | `0017_advisor_fixes.sql` | Fixes for what Supabase's advisors found: security rules that work out who you are once per query, one reading rule per table, trigger functions nobody can call, and a duplicate index (made by hand before migrations) dropped |
 | `0018_sports_talks_featured.sql` | Two more niches (Sports, Talks) and `featured` on events, for Home's spotlight |
 | `0019_account_safety.sql` | Suspending accounts (`banned_at`: no posting, messaging, requests, new chats, reports or profile changes), admins deleting reported messages and suspending people (`handle_report()`), friend requests counted even when cancelled (and notifying once a day), a limit of 30 new chats a day, and limits the database enforces: web-only event links, posted events' lengths, and profile photos only from your own upload |
+| `0020_go_live.sql` | Going live: sample people hidden from real people (`is_sample`, `sees_samples()`; they still see each other, for the checks), and the public `event-images` bucket for copies of event photos (only the engine writes) |
 
 Before running `0008_postponed.sql`, run the read-only check at the top
 of the file: it confirms the name of the rule it replaces.

@@ -27,8 +27,14 @@ export async function signUp({ name, email, password }) {
   const { data, error } = await supabase.auth.signUp({
     email: email.trim(),
     password,
-    // The sign-up trigger copies this into the new profile.
-    options: { data: { display_name: name.trim() } },
+    options: {
+      // The sign-up trigger copies this into the new profile.
+      data: { display_name: name.trim() },
+      // The confirmation email's link comes back to this site (the live
+      // one, or this computer while developing). It has to be on the
+      // project's Redirect URLs list.
+      emailRedirectTo: window.location.origin,
+    },
   })
   if (error) throw new Error(authErrorMessage(error))
   return { session: data.session }

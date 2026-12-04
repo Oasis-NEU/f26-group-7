@@ -315,10 +315,15 @@ check(
     ana.table("notifications").update({"read_at": datetime.now(timezone.utc).isoformat()}).eq("user_id", ID["ben"]).execute().data == [],
 )
 
-requests_before = len(notes(admin, "ana", kind="friend_request", actor_id=ID["dev"]))
+# Dev's request earlier in this run already told Ana; a request tells
+# someone at most once a day (0019), so start from none.
+admin.table("notifications").delete().eq("kind", "friend_request").eq("actor_id", ID["dev"]).execute()
 dev.table("friendships").insert({"requester_id": ID["dev"], "addressee_id": ID["ana"]}).execute()
-check("A friend request notifies the person asked", len(notes(admin, "ana", kind="friend_request", actor_id=ID["dev"])) == requests_before + 1)
+check("A friend request notifies the person asked", len(notes(admin, "ana", kind="friend_request", actor_id=ID["dev"])) == 1)
 check("...and nobody else", notes(admin, "ben", kind="friend_request", actor_id=ID["dev"]) == [])
+dev.table("friendships").delete().eq("requester_id", ID["dev"]).eq("addressee_id", ID["ana"]).execute()
+dev.table("friendships").insert({"requester_id": ID["dev"], "addressee_id": ID["ana"]}).execute()
+check("Cancelling and asking again the same day doesn't notify again", len(notes(admin, "ana", kind="friend_request", actor_id=ID["dev"])) == 1)
 admin.table("friendships").delete().eq("requester_id", ID["dev"]).eq("addressee_id", ID["ana"]).execute()
 admin.table("notifications").delete().eq("kind", "friend_request").eq("actor_id", ID["dev"]).execute()
 
@@ -571,6 +576,14 @@ spare_id = admin.auth.admin.create_user({**spare, "email_confirm": True}).user.i
 admin.table("profiles").update({"username": f"rule_check_{secrets.token_hex(3)}", "onboarded_at": now.isoformat()}).eq("id", spare_id).execute()
 spammer = create_client(URL, PUBLIC_KEY)
 spammer.auth.sign_in_with_password(spare)
+
+print("Sample people are hidden (0020)")
+check("A real person can't find sample people", spammer.rpc("search_people", {"words": "sample"}).execute().data == [])
+check("...or read their profiles", spammer.table("profiles").select("id").in_("id", list(ID.values())).execute().data == [])
+check("...or have them suggested", all(p["id"] not in ID.values() for p in spammer.rpc("friend_suggestions").execute().data))
+check("A logged-out visitor can't read them either", visitor.table("profiles").select("id").in_("id", list(ID.values())).execute().data == [])
+check("Sample people still see each other", len(ana.table("profiles").select("id").in_("id", list(ID.values())).execute().data) == len(ID))
+check("Nobody can mark themselves a sample", refused(lambda: spammer.table("profiles").update({"is_sample": True}, returning=ReturnMethod.minimal).eq("id", spare_id).execute()))
 attempts, stopped = 0, None
 for _ in range(31):
     try:

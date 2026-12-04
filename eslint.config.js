@@ -20,9 +20,9 @@ export default defineConfig([
     },
   },
   {
-    // Scripts in scripts/ and supabase/, and the build and test settings,
-    // run in Node, not the browser.
-    files: ['scripts/**/*.js', 'supabase/**/*.js', '*.config.js'],
+    // Scripts in scripts/ and supabase/, the server functions in api/, and
+    // the build and test settings run in Node, not the browser.
+    files: ['scripts/**/*.js', 'supabase/**/*.js', 'api/**/*.js', '*.config.js'],
     languageOptions: { globals: globals.node },
   },
 ])
