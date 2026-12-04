@@ -37,6 +37,12 @@ class FakeResponse:
         return self._data
 
 
+@pytest.fixture(autouse=True)
+def usage_file(tmp_path, monkeypatch):
+    """Each test counts requests in a file of its own (never the real one)."""
+    monkeypatch.setattr(jambase, "USAGE_FILE", tmp_path / "jambase-usage.json")
+
+
 @pytest.fixture
 def key(monkeypatch):
     monkeypatch.setattr(settings, "JAMBASE_API_KEY", "jbd_test")
@@ -87,3 +93,33 @@ def test_reads_every_page(key):
 def test_errors_say_so(key):
     with pytest.raises(RuntimeError, match="JamBase answered 401"):
         jambase.fetch(START, END, get=lambda *a, **k: FakeResponse({}, status_code=401, reason="Unauthorized"))
+
+
+def test_counts_each_request(key):
+    def get(*args, **kwargs):
+        return FakeResponse({"events": [SHOW], "pagination": {"nextPage": None}})
+
+    december = datetime(2026, 12, 4, tzinfo=timezone.utc)
+    jambase.fetch(START, END, get=get, today=december)
+    jambase.fetch(START, END, get=get, today=december)
+    assert jambase._usage("2026-12") == 2
+    # A new month starts from zero.
+    assert jambase._usage("2027-01") == 0
+
+
+def test_stops_before_it_could_cost_money(key, monkeypatch):
+    monkeypatch.setattr(jambase, "MONTHLY_BUDGET", 2)
+    calls = []
+
+    def get(*args, **kwargs):
+        calls.append(1)
+        return FakeResponse({"events": [SHOW], "pagination": {"nextPage": None}})
+
+    december = datetime(2026, 12, 4, tzinfo=timezone.utc)
+    jambase.fetch(START, END, get=get, today=december)
+    jambase.fetch(START, END, get=get, today=december)
+    with pytest.raises(NotSetUp, match="paused until the 1st"):
+        jambase.fetch(START, END, get=get, today=december)
+    assert len(calls) == 2
+    # Next month it runs again.
+    assert len(jambase.fetch(START, END, get=get, today=datetime(2027, 1, 1, tzinfo=timezone.utc))) == 1

@@ -2,7 +2,10 @@
 Developer plan.
 
 Needs JAMBASE_API_KEY in engine/.env. A run uses one or two requests of the
-plan's 1,000 a month. JamBase's attribution rules: show "Powered by
+plan's 1,000 a month (twice-daily runs: about 60-120 a month). Requests past
+1,000 cost money, so the engine counts them (data/jambase-usage.json) and
+stops at MONTHLY_BUDGET: JamBase is then paused until the 1st, and the other
+sources carry on. JamBase's attribution rules: show "Powered by
 JamBase" (or "Concert data by JamBase") linked to jambase.com near the
 data or in the footer, and link each event to the ticket link exactly as
 the API returns it (or to its JamBase page when there's none). The site's
@@ -10,7 +13,9 @@ footer has the credit; source_url below is the ticket link.
 https://data.jambase.com/api/docs/attribution
 """
 
+import json
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import requests
@@ -33,6 +38,26 @@ MAX_PAGES = 5
 BOSTON = ZoneInfo("America/New_York")
 
 STATUS = {"cancelled": "cancelled", "postponed": "postponed"}
+
+# Well under the free plan's 1,000 requests a month, so it never costs money.
+MONTHLY_BUDGET = 800
+USAGE_FILE = Path(__file__).resolve().parent.parent / "data" / "jambase-usage.json"
+
+
+def _usage(month):
+    """Requests made so far this month (month like "2026-12")."""
+    try:
+        saved = json.loads(USAGE_FILE.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return 0
+    return saved.get("requests", 0) if saved.get("month") == month else 0
+
+
+def _count_request(month):
+    used = _usage(month) + 1
+    USAGE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    USAGE_FILE.write_text(json.dumps({"month": month, "requests": used}), encoding="utf-8")
+    return used
 
 
 def _start(text):
@@ -78,12 +103,19 @@ def to_candidate(event):
     }
 
 
-def fetch(start, end, get=requests.get):
+def fetch(start, end, get=requests.get, today=None):
     if not settings.JAMBASE_API_KEY:
         raise NotSetUp("JAMBASE_API_KEY isn't in engine/.env yet")
+    month = (today or datetime.now(BOSTON)).strftime("%Y-%m")
     headers = {"Authorization": f"Bearer {settings.JAMBASE_API_KEY}", "User-Agent": USER_AGENT}
     candidates = []
     for page in range(1, MAX_PAGES + 1):
+        if _usage(month) >= MONTHLY_BUDGET:
+            raise NotSetUp(
+                f"paused until the 1st: {MONTHLY_BUDGET} JamBase requests used this month "
+                "(the free plan's limit is 1,000)"
+            )
+        _count_request(month)
         params = {
             "geoCityId": BOSTON_CITY,
             "eventDateFrom": start.astimezone(BOSTON).date().isoformat(),
