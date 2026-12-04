@@ -1,0 +1,15 @@
+# What `vercel deploy` from this computer leaves out: never any keys, and
+# nothing the website doesn't need (the engine, database files, scripts).
+.env
+.env.*
+**/.env
+**/.env.*
+engine/
+supabase/
+scripts/
+node_modules/
+dist/
+.vercel/
+.claude/
+.pytest_cache/
+.vscode/

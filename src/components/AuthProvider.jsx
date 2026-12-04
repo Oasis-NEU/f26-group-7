@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { fetchMyProfile } from '../lib/profiles'
 import { supabase } from '../lib/supabase'
 import { AuthContext } from '../lib/useAuth'
@@ -21,14 +22,26 @@ export default function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null)
   const [profileFailed, setProfileFailed] = useState(false)
   const [loading, setLoading] = useState(true)
+  const navigate = useNavigate()
+  const navigateRef = useRef(navigate)
+  useEffect(() => {
+    navigateRef.current = navigate
+  })
 
   useEffect(() => {
     let currentUserId
 
     // Runs once at the start (with the saved login, if any), then on every
     // log in, log out and token refresh.
-    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data } = supabase.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession)
+
+      // A "Forgot your password?" link logged you in: choose the new
+      // password, wherever the link landed. (Supabase sends it to the
+      // home page instead when /new-password isn't on its Redirect URLs.)
+      if (event === 'PASSWORD_RECOVERY') {
+        setTimeout(() => navigateRef.current('/new-password', { replace: true }), 0)
+      }
 
       const userId = newSession?.user?.id ?? null
       // A token refresh (about hourly) keeps the same person logged in.
