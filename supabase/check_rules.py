@@ -545,6 +545,96 @@ check("The 21st message in a minute is refused", len(sent) <= 20 and slowed is n
 check("...with a friendly reason", slowed is not None and "Slow down" in str(slowed))
 admin.table("messages").delete().in_("id", sent).execute()
 
+print("Acting on reports (0019)")
+rude = ben.table("messages").insert({"conversation_id": CHATS["group"], "sender_id": ID["ben"], "body": "Rule check: rude"}).execute().data[0]["id"]
+ana.table("reports").insert(
+    {"kind": "message", "message_id": rude, "reason": "harassment", "reporter_id": ID["ana"]}, returning=ReturnMethod.minimal
+).execute()
+filed = admin.table("reports").select("id,message_sender_id").eq("message_id", rude).single().execute().data
+check("A reported message remembers who sent it", filed["message_sender_id"] == ID["ben"])
+check("A message report can't be 'taken down' (that's for events)", refused(lambda: dev.rpc("handle_report", {"report": filed["id"], "action": "take_down"}).execute()))
+check("Ana (not an admin) can't delete it", refused(lambda: ana.rpc("handle_report", {"report": filed["id"], "action": "delete_message"}).execute()))
+dev.rpc("handle_report", {"report": filed["id"], "action": "delete_message"}).execute()
+check("Dev (an admin) can delete a reported message", admin.table("messages").select("id").eq("id", rude).execute().data == [])
+check(
+    "...and the report stays, closed, with its words",
+    admin.table("reports").select("status,message_body").eq("id", filed["id"]).single().execute().data
+    == {"status": "actioned", "message_body": "Rule check: rude"},
+)
+admin.table("reports").delete().eq("id", filed["id"]).execute()
+
+print("Friend-request spam and suspensions (0019)")
+import secrets  # noqa: E402
+
+spare = {"email": f"rule-check-{secrets.token_hex(4)}@example.com", "password": secrets.token_urlsafe(18)}
+spare_id = admin.auth.admin.create_user({**spare, "email_confirm": True}).user.id
+admin.table("profiles").update({"username": f"rule_check_{secrets.token_hex(3)}", "onboarded_at": now.isoformat()}).eq("id", spare_id).execute()
+spammer = create_client(URL, PUBLIC_KEY)
+spammer.auth.sign_in_with_password(spare)
+attempts, stopped = 0, None
+for _ in range(31):
+    try:
+        spammer.table("friendships").insert({"requester_id": spare_id, "addressee_id": ID["cleo"]}).execute()
+    except Exception as error:  # noqa: BLE001
+        stopped = error
+        break
+    attempts += 1
+    spammer.table("friendships").delete().eq("requester_id", spare_id).execute()
+check("Sending, cancelling and sending again still hits the limit (30 a day)", attempts == 30 and "Slow down" in str(stopped))
+check(
+    "...and Cleo was told only once",
+    len(admin.table("notifications").select("id").eq("user_id", ID["cleo"]).eq("actor_id", spare_id).execute().data) == 1,
+)
+check("Nobody can read the attempts", nothing(lambda: ana.table("friend_request_attempts").select("*").execute()))
+
+ana.table("reports").insert({"kind": "person", "person_id": spare_id, "reason": "spam", "reporter_id": ID["ana"]}, returning=ReturnMethod.minimal).execute()
+spam_report = admin.table("reports").select("id").eq("person_id", spare_id).single().execute().data["id"]
+check("Ana (not an admin) can't suspend anyone", refused(lambda: ana.rpc("handle_report", {"report": spam_report, "action": "suspend"}).execute()))
+dev.rpc("handle_report", {"report": spam_report, "action": "suspend"}).execute()
+check("Dev (an admin) can suspend a reported person", admin.table("profiles").select("banned_at").eq("id", spare_id).single().execute().data["banned_at"] is not None)
+check("They can see they're suspended", spammer.rpc("my_profile").execute().data[0]["banned_at"] is not None)
+check("Nobody else can see who's suspended", refused(lambda: ana.table("profiles").select("banned_at").eq("id", spare_id).execute()))
+check("A suspended person can't post an event", refused(lambda: spammer.table("events").insert({**post, "submitted_by": spare_id}).execute()))
+check("...send a friend request", refused(lambda: spammer.table("friendships").insert({"requester_id": spare_id, "addressee_id": ID["dev"]}).execute()))
+check("...file a report", refused(lambda: spammer.table("reports").insert({"kind": "person", "person_id": ID["ana"], "reason": "spam", "reporter_id": spare_id}).execute()))
+check(
+    "...or change their profile",
+    refused(lambda: spammer.table("profiles").update({"bio": "Rule check"}, returning=ReturnMethod.minimal).eq("id", spare_id).execute()),
+)
+check(
+    "...and can't unsuspend themselves",
+    refused(lambda: spammer.table("profiles").update({"banned_at": None}, returning=ReturnMethod.minimal).eq("id", spare_id).execute()),
+)
+admin.auth.admin.delete_user(spare_id)  # its requests, attempts, report and notices go with it
+
+print("Limits the database enforces (0019)")
+check(
+    "An event link can't be javascript: (even from the engine's key)",
+    refused(lambda: admin.table("events").insert({
+        "title": "Rule check link", "niche": "Games", "stop": "Symphony", "line": "GL E", "walk_minutes": 1,
+        "start_at": (now + timedelta(days=2)).isoformat(), "source": "check", "source_id": f"l{now.timestamp()}",
+        "source_url": "javascript:alert(1)",
+    }).execute()),
+)
+check("A posted event's title can't be longer than the form allows", refused(lambda: ana.table("events").insert({**post, "title": "x" * 121, "submitted_by": ID["ana"]}).execute()))
+check(
+    "A profile photo can't be a link to somewhere else",
+    refused(lambda: ana.table("profiles").update({"avatar_url": "https://example.com/pixel.png"}, returning=ReturnMethod.minimal).eq("id", ID["ana"]).execute()),
+)
+check(
+    "...or someone else's photo",
+    refused(lambda: ana.table("profiles").update(
+        {"avatar_url": f"{URL.rstrip('/')}/storage/v1/object/public/avatars/{ID['ben']}/avatar"}, returning=ReturnMethod.minimal
+    ).eq("id", ID["ana"]).execute()),
+)
+photo_before = admin.table("profiles").select("avatar_url").eq("id", ID["ana"]).single().execute().data["avatar_url"]
+own = f"{URL.rstrip('/')}/storage/v1/object/public/avatars/{ID['ana']}/avatar?v=1"
+check(
+    "...but your own upload is fine",
+    not refused(lambda: ana.table("profiles").update({"avatar_url": own}, returning=ReturnMethod.minimal).eq("id", ID["ana"]).execute()),
+)
+admin.table("profiles").update({"avatar_url": photo_before}).eq("id", ID["ana"]).execute()
+
 print("Deleting your account")
 import secrets  # noqa: E402
 

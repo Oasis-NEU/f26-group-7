@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import LineBadge from '../components/LineBadge'
 import { Button } from '../components/ui/Button'
 import FormError from '../components/ui/FormError'
+import Modal from '../components/ui/Modal'
 import { engineHealth } from '../lib/admin'
 import { formatTime, shortDate, timeRange } from '../lib/dates'
 import { priceText } from '../lib/prices'
@@ -236,13 +238,59 @@ function ReportTarget({ report }) {
   }
   return (
     <>
-      Message:{' '}
+      Message from {handle(report.messageSender)}:{' '}
       <q className="whitespace-pre-wrap">{report.messageBody ?? 'deleted'}</q>
     </>
   )
 }
 
-const STATUS = { open: 'Open', dismissed: 'Dismissed', actioned: 'Taken down' }
+const STATUS = { open: 'Open', dismissed: 'Dismissed', actioned: 'Acted on' }
+
+// "Suspend", with a confirmation saying what it does: suspending can only
+// be undone in the Supabase dashboard.
+function SuspendButton({ report, who, label, act }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button disabled={act.isPending} onClick={() => setOpen(true)}>
+        {label}
+      </Button>
+      {open && (
+        <Modal open onClose={() => setOpen(false)} title={`Suspend ${who}?`}>
+          <div className="grid gap-4">
+            <ul className="grid list-disc gap-1 pl-5 text-[15px]">
+              {report.kind === 'message' && <li>The message is deleted.</li>}
+              <li>
+                They can still log in, but can’t post events, send messages or
+                friend requests, start chats, report, or change their profile.
+              </li>
+              <li>
+                Every open report about this is closed. To undo it, clear
+                banned_at on their profile in the Supabase dashboard.
+              </li>
+            </ul>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                disabled={act.isPending}
+                onClick={() =>
+                  act.mutate(
+                    { reportId: report.id, action: 'suspend' },
+                    { onSuccess: () => setOpen(false) },
+                  )
+                }
+              >
+                Suspend
+              </Button>
+              <Button variant="outline" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </>
+  )
+}
 
 function Reports() {
   const reports = useReports()
@@ -284,6 +332,35 @@ function Reports() {
                     Take it down
                   </Button>
                 )}
+                {report.kind === 'message' && report.messageBody && (
+                  <Button
+                    disabled={act.isPending}
+                    onClick={() =>
+                      act.mutate({
+                        reportId: report.id,
+                        action: 'delete_message',
+                      })
+                    }
+                  >
+                    Delete message
+                  </Button>
+                )}
+                {report.kind === 'message' && report.messageSender && (
+                  <SuspendButton
+                    report={report}
+                    who={handle(report.messageSender)}
+                    label="Delete and suspend sender"
+                    act={act}
+                  />
+                )}
+                {report.kind === 'person' && report.person && (
+                  <SuspendButton
+                    report={report}
+                    who={handle(report.person)}
+                    label="Suspend account"
+                    act={act}
+                  />
+                )}
                 <Button
                   variant="outline"
                   disabled={act.isPending}
@@ -305,9 +382,10 @@ function Reports() {
   return (
     <Section title="Reports" count={open}>
       <p className="mb-5 text-[15px]">
-        Taking down an event marks it not approved, so it leaves the site. For a
-        person or a message, contact them or remove them in the Supabase
-        dashboard, then dismiss the report.
+        Taking down an event marks it not approved, so it leaves the site. A
+        reported message can be deleted, and its sender or a reported person
+        suspended. Acting on a report closes every open report about the same
+        thing.
       </p>
       <FormError>{act.isError && 'That didn’t save. Try again.'}</FormError>
       {body}

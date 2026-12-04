@@ -237,6 +237,20 @@ describe('the admin page', () => {
         person: null,
         event: null,
         messageBody: 'You’re the worst.',
+        messageSender: { id: 'ben', username: 'sample_ben' },
+      },
+      {
+        id: 9,
+        kind: 'person',
+        reason: 'spam',
+        details: null,
+        status: 'open',
+        createdAt: new Date(),
+        reporter: { id: 'cleo', username: 'sample_cleo' },
+        person: { id: 'dev', username: 'sample_dev' },
+        event: null,
+        messageBody: null,
+        messageSender: null,
       },
     ])
   })
@@ -308,5 +322,41 @@ describe('the admin page', () => {
     )
     fireEvent.click(screen.getAllByRole('button', { name: 'Dismiss' })[1])
     await waitFor(() => expect(handleReport).toHaveBeenCalledWith(8, 'dismiss'))
+  })
+
+  it('deletes a reported message and says who sent it', async () => {
+    show(<Admin />, { auth: ADMIN })
+    expect(await screen.findByText(/Message from @sample_ben/)).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete message' }))
+    await waitFor(() =>
+      expect(handleReport).toHaveBeenCalledWith(8, 'delete_message'),
+    )
+  })
+
+  it('suspends someone only after you confirm', async () => {
+    show(<Admin />, { auth: ADMIN })
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Suspend account' }),
+    )
+    const dialog = screen.getByRole('dialog', {
+      name: 'Suspend @sample_dev?',
+    })
+    expect(handleReport).not.toHaveBeenCalled()
+    expect(await axeProblems()).toEqual([])
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Suspend' }))
+    await waitFor(() => expect(handleReport).toHaveBeenCalledWith(9, 'suspend'))
+  })
+
+  it('can delete a message and suspend its sender in one go', async () => {
+    show(<Admin />, { auth: ADMIN })
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Delete and suspend sender' }),
+    )
+    const dialog = screen.getByRole('dialog', {
+      name: 'Suspend @sample_ben?',
+    })
+    expect(within(dialog).getByText('The message is deleted.')).toBeVisible()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Suspend' }))
+    await waitFor(() => expect(handleReport).toHaveBeenCalledWith(8, 'suspend'))
   })
 })

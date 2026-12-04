@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { NOTIFICATION_KINDS, isOn } from '../lib/notifications'
 import Checkbox from '../components/ui/Checkbox'
 import NarrowPage from '../components/NarrowPage'
+import NewPasswordForm from '../components/NewPasswordForm'
 import NichePicker from '../components/NichePicker'
 import Avatar from '../components/ui/Avatar'
 import Modal from '../components/ui/Modal'
@@ -96,6 +97,50 @@ function BlockedSection() {
       {body}
       <FormError>{actions.error && 'That didn’t work. Try again.'}</FormError>
     </Section>
+  )
+}
+
+// Changing your password: a button that opens the form.
+function ChangePassword() {
+  const [open, setOpen] = useState(false)
+  const [changed, setChanged] = useState(false)
+
+  if (!open) {
+    return (
+      <div className="grid gap-2">
+        <Button
+          variant="outline"
+          onClick={() => {
+            setOpen(true)
+            setChanged(false)
+          }}
+          className="justify-self-start"
+        >
+          Change password
+        </Button>
+        <p role="status" className="font-bold">
+          {changed ? 'Password changed.' : ''}
+        </p>
+      </div>
+    )
+  }
+  return (
+    <div className="grid gap-3 border-2 border-ink p-4">
+      <NewPasswordForm
+        submitLabel="Change password"
+        onDone={() => {
+          setChanged(true)
+          setOpen(false)
+        }}
+      />
+      <Button
+        variant="outline"
+        onClick={() => setOpen(false)}
+        className="justify-self-start"
+      >
+        Cancel
+      </Button>
+    </div>
   )
 }
 
@@ -436,6 +481,7 @@ export default function Settings() {
         >
           Log out
         </Button>
+        <ChangePassword />
         <DeleteAccount username={profile.username} />
       </Section>
     </NarrowPage>

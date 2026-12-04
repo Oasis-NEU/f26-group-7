@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { deleteMyAccount } from '../lib/auth'
+import { deleteMyAccount, setNewPassword } from '../lib/auth'
 import { fetchMyBlocks, unblockPerson } from '../lib/blocks'
 import { updateMyProfile, uploadAvatar, isUsernameTaken } from '../lib/profiles'
 import { AuthContext } from '../lib/useAuth'
@@ -12,6 +12,7 @@ vi.mock('../lib/supabase', () => ({ supabase: {} }))
 vi.mock('../lib/auth', () => ({
   logOut: vi.fn(),
   deleteMyAccount: vi.fn(() => Promise.resolve()),
+  setNewPassword: vi.fn(() => Promise.resolve()),
 }))
 vi.mock('../lib/blocks', () => ({
   fetchMyBlocks: vi.fn(),
@@ -153,6 +154,18 @@ describe('Blocked people', () => {
     await waitFor(() =>
       expect(unblockPerson).toHaveBeenCalledWith('user-1', 'dev'),
     )
+  })
+})
+
+describe('Change password', () => {
+  it('opens a form and says when it’s changed', async () => {
+    renderSettings()
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
+    type('New password', 'a-good-long-one')
+    type('New password again', 'a-good-long-one')
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
+    expect(await screen.findByText('Password changed.')).toBeVisible()
+    expect(setNewPassword).toHaveBeenCalledWith('a-good-long-one')
   })
 })
 

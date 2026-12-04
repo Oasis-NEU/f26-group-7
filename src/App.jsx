@@ -19,10 +19,12 @@ const Explore = lazy(() => import('./pages/Explore'))
 const Friends = lazy(() => import('./pages/Friends'))
 const Login = lazy(() => import('./pages/Login'))
 const Messages = lazy(() => import('./pages/Messages'))
+const NewPassword = lazy(() => import('./pages/NewPassword'))
 const Notifications = lazy(() => import('./pages/Notifications'))
 const Onboarding = lazy(() => import('./pages/Onboarding'))
 const Privacy = lazy(() => import('./pages/Privacy'))
 const Profile = lazy(() => import('./pages/Profile'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Signup = lazy(() => import('./pages/Signup'))
 const Styleguide = lazy(() => import('./pages/Styleguide'))
@@ -63,9 +65,12 @@ export default function App() {
 
       <Route element={<AuthLayout />}>
         <Route path="welcome" element={<Welcome />} />
+        {/* The emailed reset link logs you in, so no guard here. */}
+        <Route path="new-password" element={<NewPassword />} />
         <Route element={<RequireLoggedOut />}>
           <Route path="login" element={<Login />} />
           <Route path="signup" element={<Signup />} />
+          <Route path="reset-password" element={<ResetPassword />} />
         </Route>
         <Route element={<RequireAuth />}>
           <Route path="onboarding" element={<Onboarding />} />
