@@ -5,11 +5,12 @@
 import { isOff } from './schedule'
 import { STOPS } from './stops'
 
-// Fenway to downtown, as [[west, south], [east, north]]. The map starts
-// here, and shows it when there are no pins to fit.
+// Harvard Square and Fenway to downtown, as [[west, south], [east,
+// north]]: the busiest part of the network. The map starts here, and shows
+// it when there are no pins to fit.
 export const AREA_BOUNDS = [
-  [-71.115, 42.333],
-  [-71.05, 42.363],
+  [-71.125, 42.333],
+  [-71.045, 42.375],
 ]
 
 function point({ lat, lng }) {

@@ -43,7 +43,7 @@ function headline(profile) {
 }
 
 // The line under the headline: loading, an error, or what's shown.
-// "12 small things happening around Fenway and downtown this week."
+// "12 small things happening near the T this week."
 // "3 results for “jazz” this weekend."
 function countText(search, filters) {
   if (search.isPending) return 'Loading events…'
@@ -58,7 +58,7 @@ function countText(search, filters) {
   if (words) {
     return `${count} ${one ? 'result' : 'results'} for “${words}” ${when}.`
   }
-  return `${count} small ${one ? 'thing' : 'things'} happening around Fenway and downtown ${when}.`
+  return `${count} small ${one ? 'thing' : 'things'} happening near the T ${when}.`
 }
 
 function timetableStatus(search) {

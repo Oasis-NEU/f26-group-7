@@ -33,9 +33,8 @@ export default function Privacy() {
           Privacy and sources
         </h1>
         <p className="mt-6 text-lg">
-          Espial is a student project for finding small events around Fenway and
-          downtown Boston. There are no ads, and nothing is sold or shared for
-          marketing.
+          Espial is a student project for finding small events near the T in
+          Boston. There are no ads, and nothing is sold or shared for marketing.
         </p>
 
         <div className="mt-10">
@@ -120,14 +119,15 @@ export default function Privacy() {
             <ul className="grid list-disc gap-2 pl-5">
               <li>
                 The public event calendars of Northeastern, MassArt, Suffolk,
-                Emmanuel and Boston University. Each event links back to its
-                calendar.
+                Emmanuel, Boston University, MIT and Boston College. Each event
+                links back to its calendar.
               </li>
               <li>
                 Calendars that organizations publish for anyone to subscribe to:
                 the Downtown Boston Alliance, Fenway Community Center, Emerson
-                Theatres, Boston Lyric Opera and Northeastern’s Snell Library,
-                and the Boston Public Library’s events feed.
+                Theatres, Boston Lyric Opera, New England Conservatory and
+                Northeastern’s Snell Library, and the Boston Public Library’s
+                events feed.
               </li>
               <li>
                 Concerts from {external('https://www.jambase.com', 'JamBase')},

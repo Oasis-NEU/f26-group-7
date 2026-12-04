@@ -11,9 +11,9 @@ export default function Welcome() {
         Find the small stuff
       </h1>
       <p className="mt-6 max-w-2xl text-lg">
-        Record swaps, thrift pop-ups, basement shows and free museum hours
-        around Fenway and downtown, each with the nearest T stop. See what your
-        friends are going to and make plans together.
+        Record swaps, thrift pop-ups, basement shows and free museum hours near
+        every T station, each with the nearest stop. See what your friends are
+        going to and make plans together.
       </p>
 
       <div className="mt-8 flex flex-wrap gap-3">

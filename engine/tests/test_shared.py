@@ -16,8 +16,11 @@ def test_every_niche_can_be_guessed():
 
 
 def test_stops_have_what_the_engine_needs():
-    assert len(STOPS) == 16
+    # Every subway station (scripts/fetch-stops.js): about 124.
+    assert len(STOPS) > 100
+    assert len({stop["name"] for stop in STOPS}) == len(STOPS)
     for stop in STOPS:
         assert stop["line"] in LINES
-        assert 42.3 < stop["lat"] < 42.4
-        assert -71.2 < stop["lng"] < -71.0
+        assert set(stop["lines"]) <= LINES and stop["line"] in stop["lines"] or stop["line"] == "GL"
+        assert 42.2 < stop["lat"] < 42.45  # Braintree to Malden
+        assert -71.26 < stop["lng"] < -70.98  # Riverside to Wonderland

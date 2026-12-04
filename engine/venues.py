@@ -25,6 +25,8 @@ VENUES = [
     ([r"matthews arena", r"238 st\.? botolph", r"238 saint botolph"], 42.3417680, -71.0844710),
     ([r"cabot (center|cage|physical education center)", r"400 huntington"], 42.3395251, -71.0897007),
     ([r"ell hall", r"blackman auditorium", r"346 huntington"], 42.3395281, -71.0878830),
+    # NEC
+    ([r"jordan hall", r"30 gainsborough"], 42.3410873, -71.0862053),
     # MassArt
     ([r"kennedy cafeteria", r"621 huntington"], 42.3368244, -71.0993086),
     # Boston Public Library's Central Library (coordinates from the library's own feed)

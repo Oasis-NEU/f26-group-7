@@ -25,7 +25,9 @@ API = "https://app.ticketmaster.com/discovery/v2/events.json"
 # wants it ("latlong" is deprecated). Two miles from here reaches every
 # stop; the engine then keeps only events near one of them.
 GEOPOINT = "drt2yt1"
-RADIUS_MILES = 2
+# Reaches every subway station from there (Braintree, Riverside and
+# Alewife are the farthest, about 9 to 10 miles).
+RADIUS_MILES = 11
 
 PAGE_SIZE = 100
 # Ticketmaster won't give anything past the 1,000th result of a search,

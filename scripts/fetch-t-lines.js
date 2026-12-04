@@ -14,6 +14,8 @@ const OUT = new URL('../src/data/t-lines.json', import.meta.url)
 // MBTA route id -> the line names Espial uses (src/lib/lines.js).
 const ROUTES = {
   Red: 'RL',
+  // The Mattapan trolley, which the MBTA counts as part of the Red Line.
+  Mattapan: 'RL',
   Orange: 'OL',
   Blue: 'BL',
   'Green-B': 'GL B',

@@ -6,7 +6,7 @@ import {
   WHEN_OPTIONS,
   hasFilters,
 } from '../lib/filters'
-import { STOPS } from '../lib/stops'
+import { stopGroups } from '../lib/stops'
 import NicheTabs from './NicheTabs'
 import { Button } from './ui/Button'
 import Select from './ui/Select'
@@ -15,10 +15,7 @@ import TextField from './ui/TextField'
 // How long typing has to pause before the search runs.
 export const TYPING_PAUSE_MS = 350
 
-const STOP_CHOICES = STOPS.map((stop) => ({
-  value: stop.name,
-  label: stop.name,
-}))
+const STOP_CHOICES = stopGroups()
 
 // The search box keeps its own text while you type, and tells the page
 // once you pause, so every keystroke isn't a new search.
