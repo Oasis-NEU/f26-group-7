@@ -28,6 +28,16 @@ export default function AuthProvider({ children }) {
     navigateRef.current = navigate
   })
 
+  // An email link that didn't work (used already, or over an hour old)
+  // comes back as "#error=...&error_code=otp_expired" on whatever page
+  // Supabase chose. Show the page that says so and offers a new link.
+  useEffect(() => {
+    const hash = new URLSearchParams(window.location.hash.slice(1))
+    if (hash.get('error_code') || hash.get('error')) {
+      navigateRef.current('/new-password', { replace: true })
+    }
+  }, [])
+
   useEffect(() => {
     let currentUserId
 
