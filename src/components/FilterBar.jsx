@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   DEFAULT_FILTERS,
   PRICE_OPTIONS,
@@ -58,7 +58,23 @@ function SearchBox({ value, onSearch }) {
 
 // Every filter for the Home page. `onChange(changes, { replace })`
 // updates some filters; `homeStop` is where distance starts by default.
+// How many of When, Distance and Price are set away from the defaults.
+function moreInUse(filters) {
+  return [
+    filters.when !== DEFAULT_FILTERS.when,
+    Boolean(filters.walk),
+    Boolean(filters.price),
+  ].filter(Boolean).length
+}
+
 export default function FilterBar({ filters, onChange, homeStop }) {
+  const inUse = moreInUse(filters)
+  // When, Distance and Price sit behind "More filters", so search and the
+  // niches come first; they're open whenever one of them is in use.
+  const [open, setOpen] = useState(inUse > 0)
+  const moreId = useId()
+  const showMore = open || inUse > 0
+
   function pick(key) {
     return (event) => onChange({ [key]: event.target.value })
   }
@@ -76,7 +92,39 @@ export default function FilterBar({ filters, onChange, homeStop }) {
         onSearch={(q) => onChange({ q }, { replace: true })}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <NicheTabs
+        selected={filters.niches}
+        onChange={(niches) => onChange({ niches })}
+      />
+
+      <div className="flex flex-wrap gap-3">
+        <Button
+          variant="outline"
+          aria-expanded={showMore}
+          aria-controls={moreId}
+          className="px-3 py-2 text-sm"
+          onClick={() => setOpen(!showMore)}
+          disabled={inUse > 0}
+        >
+          {showMore ? 'Fewer filters' : 'More filters'}
+          {inUse > 0 && ` (${inUse})`}
+        </Button>
+        {hasFilters(filters) && (
+          <Button
+            variant="outline"
+            className="px-3 py-2 text-sm"
+            onClick={() => onChange(DEFAULT_FILTERS)}
+          >
+            Clear filters
+          </Button>
+        )}
+      </div>
+
+      <div
+        id={moreId}
+        hidden={!showMore}
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+      >
         <Select
           label="When"
           options={WHEN_OPTIONS}
@@ -122,21 +170,6 @@ export default function FilterBar({ filters, onChange, homeStop }) {
           />
         )}
       </div>
-
-      <NicheTabs
-        selected={filters.niches}
-        onChange={(niches) => onChange({ niches })}
-      />
-
-      {hasFilters(filters) && (
-        <Button
-          variant="outline"
-          className="justify-self-start"
-          onClick={() => onChange(DEFAULT_FILTERS)}
-        >
-          Clear filters
-        </Button>
-      )}
     </div>
   )
 }

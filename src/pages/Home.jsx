@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import FilterBar from '../components/FilterBar'
-import EventPicks from '../components/EventPicks'
+import EventRail from '../components/EventRail'
 import FriendsActivity from '../components/FriendsActivity'
 import LazyEventMap from '../components/LazyEventMap'
-import OnView from '../components/OnView'
+import Spotlight from '../components/Spotlight'
 import Timetable from '../components/Timetable'
 import TonightPanel from '../components/TonightPanel'
 import { SEARCH_LIMIT } from '../lib/events'
@@ -18,7 +18,15 @@ import {
 } from '../lib/filters'
 import { recommend } from '../lib/recommend'
 import { firstName } from '../lib/names'
-import { nextEvent } from '../lib/schedule'
+import {
+  freeThisWeek,
+  friendsAreGoing,
+  pickSpotlight,
+  thisWeekend,
+  tonight,
+  topNiche,
+} from '../lib/rails'
+import { nextEvent, onViewText } from '../lib/schedule'
 import { useAuth } from '../lib/useAuth'
 import { pickTrending, trendText } from '../lib/trending'
 import { useEventSearch } from '../lib/useEventSearch'
@@ -26,8 +34,7 @@ import { useMyCircle } from '../lib/useFriends'
 import { useFriendRsvps, useTrending } from '../lib/useHome'
 import { useMyUpcoming } from '../lib/useMyEvents'
 
-// "Welcome back, Jordan" when logged in. The display size is huge, so
-// only the first name.
+// "Welcome back, Jordan" when logged in, else what Espial is for.
 function headline(profile) {
   const name = firstName(profile?.displayName) || profile?.username
   return name ? `Welcome back, ${name}` : 'Find the small stuff'
@@ -88,6 +95,87 @@ function useRecommended(search, filtered, profile, now) {
   }).map(({ event, reasons }) => ({ event, notes: reasons }))
 }
 
+// A link to the timetable with some filters on: "See all" on a row.
+function seeAll(changes, label = 'See all') {
+  const query = writeFilters({ ...DEFAULT_FILTERS, ...changes }).toString()
+  return { to: `/?${query}`, label }
+}
+
+// The rows of photo cards, on a plain Home page (not while filtered).
+function Rails({
+  skip,
+  week,
+  onView,
+  recommended,
+  trends,
+  homeStop,
+  friendRsvps,
+  friends,
+  now,
+}) {
+  // The spotlight's event isn't repeated right below it.
+  const without = (items) => items.filter(({ event }) => event.id !== skip)
+  const niche = topNiche(week, now)
+  return (
+    <>
+      <EventRail
+        id="tonight"
+        title="Tonight"
+        items={without(tonight(week, now))}
+        seeAll={seeAll({ when: 'today' })}
+      />
+      <EventRail
+        id="recommended"
+        title="Recommended for you"
+        intro="Picked from this week’s events, with why."
+        items={without(recommended)}
+      />
+      <EventRail
+        id="weekend"
+        title="This weekend"
+        items={without(thisWeekend(week, now))}
+        seeAll={seeAll({ when: 'weekend' })}
+      />
+      <EventRail
+        id="friends-going"
+        title="Your friends are going"
+        items={without(friendsAreGoing(week, friendRsvps, friends, now))}
+      />
+      <EventRail
+        id="trending"
+        title={trends.near ? `Trending near ${homeStop}` : 'Trending this week'}
+        intro="What people are going to, saving and sharing."
+        items={without(
+          trends.items.map((trend) => ({
+            event: trend.event,
+            notes: [trendText(trend)],
+          })),
+        )}
+      />
+      {niche && (
+        <EventRail
+          id="top-niche"
+          title={`${niche.niche} this week`}
+          items={without(niche.items)}
+          seeAll={seeAll({ niches: [niche.niche] })}
+        />
+      )}
+      <EventRail
+        id="free"
+        title="Free this week"
+        items={without(freeThisWeek(week, now))}
+        seeAll={seeAll({ price: 'free' })}
+      />
+      <EventRail
+        id="on-view"
+        title="On view"
+        intro="Exhibitions you can drop in on, any day they’re open."
+        items={onView.map((event) => ({ event, notes: [onViewText(event)] }))}
+      />
+    </>
+  )
+}
+
 export default function Home() {
   const { profile } = useAuth()
   const [params, setParams] = useSearchParams()
@@ -120,19 +208,40 @@ export default function Home() {
     !filtered && trending.data
       ? pickTrending(trending.data, profile?.homeStop, now)
       : { near: false, items: [] }
+  // This week's events, once the plain Home search has them (not while a
+  // new search's results are still loading over the old ones).
+  const week = !filtered && !search.isPlaceholderData ? events : []
+  const circle = useMyCircle()
+  const friendRsvps = useFriendRsvps(week.map((event) => event.id))
+  const spotlight = filtered
+    ? null
+    : pickSpotlight(week, {
+        recommended,
+        trending: trends.items.map((trend) => ({
+          event: trend.event,
+          notes: [trendText(trend)],
+        })),
+        now,
+      })
 
   return (
     <main className="mx-auto max-w-content px-4 pb-20 md:px-10">
-      <section className="grid gap-6 py-10 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] md:gap-12 md:py-12">
-        <h1 className="text-display font-extrabold text-balance">
+      <section className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2 pt-8 pb-6 md:pt-10">
+        <h1 className="text-4xl leading-none font-extrabold tracking-tight text-balance md:text-5xl">
           {headline(profile)}
         </h1>
-        <p className="text-lg md:pt-3" role="status">
+        <p className="text-lg" role="status">
           {countText(search, filters)}
         </p>
       </section>
 
-      <section aria-label="Filters" className="pb-8">
+      {spotlight && (
+        <div className="pb-10">
+          <Spotlight pick={spotlight} now={now} />
+        </div>
+      )}
+
+      <section aria-label="Filters" className="pb-10">
         <FilterBar
           filters={filters}
           onChange={changeFilters}
@@ -140,29 +249,39 @@ export default function Home() {
         />
       </section>
 
-      <EventPicks
-        id="recommended"
-        title="Recommended for you"
-        intro="Picked from this week’s events, with why."
-        items={recommended}
-      />
-      <EventPicks
-        id="trending"
-        title={
-          trends.near
-            ? `Trending near ${profile.homeStop}`
-            : 'Trending this week'
-        }
-        intro="What people are going to, saving and sharing."
-        items={trends.items.map((trend) => ({
-          event: trend.event,
-          notes: [trendText(trend)],
-        }))}
-      />
-      {!filtered && <FriendsActivity />}
-      <OnView events={onView} />
+      {filtered ? (
+        onView.length > 0 && (
+          <EventRail
+            id="on-view"
+            title="On view"
+            intro="Exhibitions you can drop in on, any day they’re open."
+            items={onView.map((event) => ({
+              event,
+              notes: [onViewText(event)],
+            }))}
+          />
+        )
+      ) : (
+        <>
+          <Rails
+            skip={spotlight?.event.id}
+            week={week}
+            onView={onView}
+            recommended={recommended}
+            trends={trends}
+            homeStop={profile?.homeStop}
+            friendRsvps={friendRsvps.data ?? []}
+            friends={circle.data?.friends ?? []}
+            now={now}
+          />
+          <FriendsActivity />
+        </>
+      )}
 
-      <div className="grid gap-12 border-t-[6px] border-ink pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+      <h2 className="border-t-[6px] border-ink pt-6 text-title font-extrabold">
+        {filtered ? 'Results' : 'The whole week'}
+      </h2>
+      <div className="mt-4 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         {/* Dimmed while new results load over the old ones. */}
         <div
           className={search.isPlaceholderData ? 'opacity-60' : ''}

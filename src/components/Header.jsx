@@ -113,7 +113,7 @@ export default function Header() {
         <Logo />
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <nav className="flex gap-6 text-[15px] font-semibold">
+          <nav className="-mx-1 flex max-w-full gap-6 overflow-x-auto px-1 pb-2.5 text-[15px] font-semibold whitespace-nowrap">
             {links.map((link) => (
               <NavLink
                 key={link.to}

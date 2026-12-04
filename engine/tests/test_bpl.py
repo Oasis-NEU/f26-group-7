@@ -45,7 +45,7 @@ def test_an_author_talk():
     assert talk["image_url"] == "https://bpl.bibliocommons.com/events/uploads/raven.jpg"
     assert talk["source_url"] == "https://bpl.bibliocommons.com/events/abc123"  # their terms: link back
     assert talk["source_id"] == "abc123"
-    assert talk["featured"] is True
+    assert talk["featured"] is False  # the library's tag is on most programs
     assert (talk["price_min"], talk["price_max"]) == (0, 0)
     assert talk["skip"] is None
 
