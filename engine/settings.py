@@ -6,11 +6,12 @@ from dotenv import load_dotenv
 # The engine's own keys, from engine/.env (never the website's .env).
 load_dotenv(Path(__file__).parent / ".env")
 
-KEY_NAMES = ["SUPABASE_URL", "SUPABASE_SECRET_KEY", "TICKETMASTER_API_KEY"]
+KEY_NAMES = ["SUPABASE_URL", "SUPABASE_SECRET_KEY", "TICKETMASTER_API_KEY", "JAMBASE_API_KEY"]
 
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY")
 TICKETMASTER_API_KEY = os.getenv("TICKETMASTER_API_KEY")
+JAMBASE_API_KEY = os.getenv("JAMBASE_API_KEY")
 
 DAYS_AHEAD = 30  # Look for events in the next 30 days, like the site
 MAX_WALK_METERS = 1000 # Max dist from a T stop to an event 

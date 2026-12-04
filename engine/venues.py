@@ -27,6 +27,8 @@ VENUES = [
     ([r"ell hall", r"blackman auditorium", r"346 huntington"], 42.3395281, -71.0878830),
     # MassArt
     ([r"kennedy cafeteria", r"621 huntington"], 42.3368244, -71.0993086),
+    # Boston Public Library's Central Library (coordinates from the library's own feed)
+    ([r"boston public library central", r"central library in copley", r"bpl central"], 42.3494163, -71.0788285),
 ]
 
 # A listing that names another town ("Ithaca, NY": an away game) is never

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:bc="http://bibliocommons.com/rss/1.0/modules/event/">
+<channel>
+<title>Events</title>
+<item>
+<title><![CDATA[Author Talk: Paul Lewis]]></title>
+<link>https://bpl.bibliocommons.com/events/abc123</link>
+<description><![CDATA[<p>A talk &amp; signing.</p>]]></description>
+<category><![CDATA[Author Talk]]></category>
+<category><![CDATA[All Adults]]></category>
+<category><![CDATA[Featured Events]]></category>
+<enclosure url="http://bpl.bibliocommons.com/events/uploads/raven.jpg" length="0" type="image/jpeg"/>
+<bc:start_date>2026-12-05T19:00:00Z</bc:start_date>
+<bc:end_date>2026-12-05T20:00:00Z</bc:end_date>
+<bc:location><bc:id>3</bc:id><bc:name>Central Library in Copley Square</bc:name><bc:street>700 Boylston Street</bc:street><bc:city>Boston</bc:city><bc:zip>02116</bc:zip><bc:latitude>42.3494163</bc:latitude><bc:longitude>-71.0788285</bc:longitude></bc:location>
+</item>
+<item>
+<title><![CDATA[LEGO Club (Ages 3-12)]]></title>
+<link>https://bpl.bibliocommons.com/events/def456</link>
+<category><![CDATA[Games / Gaming]]></category>
+<category><![CDATA[Children (Ages 6-12)]]></category>
+<bc:start_date>2026-12-06T20:30:00Z</bc:start_date>
+<bc:end_date>2026-12-06T21:30:00Z</bc:end_date>
+<bc:location><bc:id>3</bc:id><bc:name>Central Library in Copley Square</bc:name><bc:latitude>42.3494163</bc:latitude><bc:longitude>-71.0788285</bc:longitude></bc:location>
+</item>
+<item>
+<title><![CDATA[50 Years of First Night]]></title>
+<link>https://bpl.bibliocommons.com/events/ghi789</link>
+<category><![CDATA[Exhibitions]]></category>
+<category><![CDATA[All Adults]]></category>
+<bc:start_date>2026-12-04T05:00:00Z</bc:start_date>
+<bc:end_date>2027-02-28T05:00:00Z</bc:end_date>
+<bc:location><bc:id>3</bc:id><bc:name>Central Library in Copley Square</bc:name><bc:latitude>42.3494163</bc:latitude><bc:longitude>-71.0788285</bc:longitude></bc:location>
+</item>
+</channel>
+</rss>

@@ -71,3 +71,14 @@ def test_the_title_wins_over_the_room():
     assert guess_niche("Emmanuel Taekwondo - Beginner Class", "Dance Studio") == "Sports"
     # The room still counts when the title says nothing.
     assert guess_niche("Winter showcase", "Black Box Theatre") == "Stage"
+
+
+def test_a_christmas_carol_is_a_play():
+    assert guess_niche('Charles Dickens\'s "A Christmas Carol"', "Cutler Majestic Theatre") == "Stage"
+    assert guess_niche("Lessons & Carols") == "Live music"
+
+
+def test_history_sites_and_comedy():
+    assert guess_niche("Experience The Ruckus!", "Old South Meeting House") == "Museums"
+    assert guess_niche("Subhah Agarwal: Live in Boston!", "Modern Theatre") == "Stage"
+    assert guess_niche("Sister's Christmas Catechism", "The Charles Playhouse") == "Stage"

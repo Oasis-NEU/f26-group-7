@@ -19,10 +19,16 @@ SKIP_WORDS = [
     "grand rounds", "lab meeting", "rehearsal",
     # run by resident assistants, for the people living in that hall
     "ra", "residents? only",
+    # services and classes, not events
+    "esol", "notary", "conversation (group|circle|practice|class)", "convo practice",
+    "language exchange", "homework help", "tax help", "technology classes", "age strong",
     # online only
     "webinar", "zoom", "virtual", "online",
     # for kids or seniors
     "storytime", "toddlers?", "kids", "children", "family day", "seniors",
+    # ("(Older Adult)" in a title, not the library's "Older Adults"
+    # audience, which is on most of its adult programs)
+    "playgroup", "kidmas", r"older adults?(?=\))",
 ]
 
 def skip_reason(*texts):

@@ -55,6 +55,6 @@ class NotSetUp(Exception):
 
 
 # Imported after NotSetUp, which the sources use.
-from . import localist, ticketmaster  # noqa: E402
+from . import bpl, ical, jambase, localist, ticketmaster  # noqa: E402
 
-SOURCES = [*localist.CALENDARS, ticketmaster]
+SOURCES = [*localist.CALENDARS, *ical.FEEDS, bpl, jambase, ticketmaster]

@@ -1,0 +1,53 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Example//Events//EN
+BEGIN:VEVENT
+UID:show-1@example.org
+SUMMARY:The Nutcracker
+DTSTART;TZID=America/New_York:20261205T190000
+DTEND;TZID=America/New_York:20261205T210000
+LOCATION:Citizens Opera House\, 539 Washington Street\, Boston\, MA\, 02111\, United States
+URL:https://example.org/event/nutcracker
+ATTACH;FMTTYPE=image/jpeg:https://example.org/nutcracker.jpg
+CATEGORIES:Dance,Holiday
+DESCRIPTION:<p>Boston Ballet's &amp; holiday classic.</p>
+END:VEVENT
+BEGIN:VEVENT
+UID:geo-1@example.org
+SUMMARY:Jazz in the courtyard
+DTSTART:20261206T200000
+GEO:42.3418;-71.0880
+LOCATION:The Courtyard
+END:VEVENT
+BEGIN:VEVENT
+UID:room-1@example.org
+SUMMARY:Hot cocoa and garland making
+DTSTART;TZID=America/New_York:20261207T180000
+LOCATION:Our big room
+END:VEVENT
+BEGIN:VEVENT
+UID:allday-1@example.org
+SUMMARY:Gallery open hours
+DTSTART;VALUE=DATE:20261208
+END:VEVENT
+BEGIN:VEVENT
+UID:weekly-1@example.org
+SUMMARY:Weekly yoga
+DTSTART;TZID=America/New_York:20261205T090000
+RRULE:FREQ=WEEKLY;COUNT=3
+LOCATION:Our big room
+END:VEVENT
+BEGIN:VEVENT
+UID:members-1@example.org
+SUMMARY:Members-only mixer
+DTSTART;TZID=America/New_York:20261209T180000
+LOCATION:Sign in to download the location
+END:VEVENT
+BEGIN:VEVENT
+UID:off-1@example.org
+SUMMARY:CANCELED: Poetry night
+DTSTART;TZID=America/New_York:20261210T190000
+STATUS:CANCELLED
+LOCATION:Our big room
+END:VEVENT
+END:VCALENDAR

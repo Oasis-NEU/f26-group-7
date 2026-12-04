@@ -10,7 +10,7 @@ KEYWORDS = {
     "Film": ["film", "movie", "screening", "cinema"],
     "Books": ["book", "author", "reading", "poetry", "zine"],
     "Galleries": ["gallery", "exhibit", "exhibition", "fine art", "art show"],
-    "Museums": ["museum"],
+    "Museums": ["museum", "historic site", "old state house", "meeting house", "freedom trail"],
     # Before Games, so "basketball tournament" is Sports.
     "Sports": [
         "athletics", "basketball", "hockey", "soccer", "volleyball", "lacrosse", "softball",
@@ -23,8 +23,8 @@ KEYWORDS = {
         "crafts?", "maker", "diy", "printmaking", "sewing", "knitting", "pottery",
         "ornament", "card making",
     ],
-    "Live music": ["music", "concert", "jazz", "band", "dj", "orchestra", "choir", "recital", "carol"],
-    "Stage": ["theat(re|er)", "comedy", "improv", "dance", "musical", "opera", "play"],
+    "Live music": ["music", "concert", "jazz", "band", "dj", "orchestra", "choir", "recital", "(?<!christmas )carol"],
+    "Stage": ["theat(re|er)", "comedy", "comedian", "stand-?up", "improv", "dance", "musical", "opera", "play", "playhouse", "ballet", "nutcracker"],
     "Outdoors": ["outdoor", "garden", "hike", "walking tour", "bird"],
     "Third spots": ["co-?working", "study hall", "open studio", "drop-in"],
 }
