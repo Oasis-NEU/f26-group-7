@@ -80,7 +80,10 @@ function addLayers(map) {
     type: 'geojson',
     data: tLines,
     // The MBTA's data license asks apps to credit it.
-    attribution: '<a href="https://www.mbta.com/developers">MBTA</a>',
+    // MassDOT's license (section 4.1) asks us to credit MassDOT as the
+    // provider of the MBTA's data.
+    attribution:
+      'T lines: <a href="https://www.mbta.com/developers">MBTA data from MassDOT</a>',
   })
   map.addSource('walk', { type: 'geojson', data: EMPTY })
   map.addSource('stops', { type: 'geojson', data: stopsToGeoJSON() })

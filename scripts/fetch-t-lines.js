@@ -109,8 +109,10 @@ async function main() {
 
   const geojson = {
     type: 'FeatureCollection',
-    // The MBTA's data license asks apps to say where the data came from.
-    attribution: 'Massachusetts Bay Transportation Authority (MBTA)',
+    // MassDOT's Developers License Agreement (section 4.1) asks apps to
+    // credit MassDOT as the data's provider.
+    attribution:
+      'MBTA data provided by the Massachusetts Department of Transportation (MassDOT)',
     features,
   }
 
