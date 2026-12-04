@@ -315,10 +315,15 @@ check(
     ana.table("notifications").update({"read_at": datetime.now(timezone.utc).isoformat()}).eq("user_id", ID["ben"]).execute().data == [],
 )
 
-requests_before = len(notes(admin, "ana", kind="friend_request", actor_id=ID["dev"]))
+# Dev's request earlier in this run already told Ana; a request tells
+# someone at most once a day (0019), so start from none.
+admin.table("notifications").delete().eq("kind", "friend_request").eq("actor_id", ID["dev"]).execute()
 dev.table("friendships").insert({"requester_id": ID["dev"], "addressee_id": ID["ana"]}).execute()
-check("A friend request notifies the person asked", len(notes(admin, "ana", kind="friend_request", actor_id=ID["dev"])) == requests_before + 1)
+check("A friend request notifies the person asked", len(notes(admin, "ana", kind="friend_request", actor_id=ID["dev"])) == 1)
 check("...and nobody else", notes(admin, "ben", kind="friend_request", actor_id=ID["dev"]) == [])
+dev.table("friendships").delete().eq("requester_id", ID["dev"]).eq("addressee_id", ID["ana"]).execute()
+dev.table("friendships").insert({"requester_id": ID["dev"], "addressee_id": ID["ana"]}).execute()
+check("Cancelling and asking again the same day doesn't notify again", len(notes(admin, "ana", kind="friend_request", actor_id=ID["dev"])) == 1)
 admin.table("friendships").delete().eq("requester_id", ID["dev"]).eq("addressee_id", ID["ana"]).execute()
 admin.table("notifications").delete().eq("kind", "friend_request").eq("actor_id", ID["dev"]).execute()
 
