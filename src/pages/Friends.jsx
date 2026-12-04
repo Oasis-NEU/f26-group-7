@@ -8,6 +8,7 @@ import { suggestionReason } from '../lib/friends'
 import { SCHOOLS } from '../lib/schools'
 import { useAuth } from '../lib/useAuth'
 import { useMyCircle, usePeopleSearch, useSuggestions } from '../lib/useFriends'
+import { usePageTitle } from '../lib/pageTitle'
 
 // "Other" and "Not a student" aren't places to find people from.
 const SCHOOL_CHOICES = [
@@ -108,6 +109,7 @@ function Suggestions() {
 
 // Your friends, friend requests, finding people, and suggestions.
 export default function Friends() {
+  usePageTitle('Friends')
   const circle = useMyCircle()
 
   let mine

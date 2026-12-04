@@ -1,4 +1,12 @@
-import { formatTime, isSameDay } from './dates'
+import {
+  addDays,
+  bostonHour,
+  bostonParts,
+  bostonTime,
+  formatTime,
+  isSameDay,
+  longDate,
+} from './dates'
 import { friendsText } from './recommend'
 import { actualEnd, actualStart, isHappening, isOff, isOver } from './schedule'
 
@@ -80,16 +88,13 @@ export function tonight(events, now = new Date()) {
 // Friday 5 PM to the end of Sunday: this coming weekend, or the rest of
 // it when it's already the weekend.
 export function weekendRange(now = new Date()) {
-  const day = now.getDay() // 0 Sunday ... 6 Saturday
-  const friday = new Date(now)
-  friday.setHours(17, 0, 0, 0)
-  if (day === 0) friday.setDate(now.getDate() - 2)
-  else if (day === 6) friday.setDate(now.getDate() - 1)
-  else friday.setDate(now.getDate() + (5 - day))
-  const mondayStart = new Date(friday)
-  mondayStart.setDate(friday.getDate() + 3)
-  mondayStart.setHours(0, 0, 0, 0)
-  return { from: friday, to: mondayStart }
+  const { year, month, day, weekday } = bostonParts(now) // 0 Sunday ... 6 Saturday
+  const toFriday = weekday === 0 ? -2 : weekday === 6 ? -1 : 5 - weekday
+  const friday = day + toFriday
+  return {
+    from: bostonTime(year, month, friday, 17),
+    to: bostonTime(year, month, friday + 3),
+  }
 }
 
 export function thisWeekend(events, now = new Date()) {
@@ -160,17 +165,10 @@ export function dateChip(event, now = new Date()) {
   const start = actualStart(event)
   const time = formatTime(start)
   if (isSameDay(start, now)) {
-    return `${start.getHours() >= 17 ? 'Tonight' : 'Today'} · ${time}`
+    return `${bostonHour(start) >= 17 ? 'Tonight' : 'Today'} · ${time}`
   }
-  const tomorrow = new Date(now)
-  tomorrow.setDate(now.getDate() + 1)
-  if (isSameDay(start, tomorrow)) return `Tomorrow · ${time}`
-  const day = start.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  })
-  return `${day} · ${time}`
+  if (isSameDay(start, addDays(now, 1))) return `Tomorrow · ${time}`
+  return `${longDate(start)} · ${time}`
 }
 
 // How big a poster's title is, as a share of the poster's own width

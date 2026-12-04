@@ -25,6 +25,7 @@ import {
 } from '../lib/schedule'
 import { sourceLinkText } from '../lib/sources'
 import { useEvent } from '../lib/useEvent'
+import { usePageTitle } from '../lib/pageTitle'
 
 function Page({ children }) {
   return (
@@ -80,6 +81,7 @@ function ShareButton({ title }) {
 export default function EventDetail() {
   const { id } = useParams()
   const { data: event, isPending, isError, refetch } = useEvent(id)
+  usePageTitle(event?.title ?? (isPending || isError ? 'Event' : 'Not found'))
 
   if (isPending) {
     return (

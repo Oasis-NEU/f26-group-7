@@ -9,6 +9,7 @@ import Avatar from '../components/ui/Avatar'
 import { useAuth } from '../lib/useAuth'
 import { useBlockActions, useHaveBlocked } from '../lib/useBlocks'
 import { usePerson, useTheirUpcoming } from '../lib/useFriends'
+import { usePageTitle } from '../lib/pageTitle'
 
 function Page({ children }) {
   return (
@@ -84,6 +85,7 @@ function Blocked({ person }) {
 // Someone's public profile: /u/:username.
 export default function UserProfile() {
   const { username } = useParams()
+  usePageTitle(`@${username}`)
   const { user } = useAuth()
   const query = usePerson(username)
   const blocked = useHaveBlocked(query.data?.id)

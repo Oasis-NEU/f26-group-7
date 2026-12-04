@@ -10,8 +10,9 @@
     "preview": "vite preview",
     "format": "prettier --write .",
     "test": "vitest run",
+    "test:elsewhere": "TZ=America/Los_Angeles vitest run src/lib/elsewhere.test.js",
     "test:watch": "vitest",
-    "check": "npm run test && npm run lint && npm run build",
+    "check": "npm run test && npm run test:elsewhere && npm run lint && npm run build",
     "fetch-lines": "node scripts/fetch-t-lines.js",
     "fetch-stops": "node scripts/fetch-stops.js"
   },

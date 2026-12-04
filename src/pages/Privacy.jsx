@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { usePageTitle } from '../lib/pageTitle'
 
 function Section({ id, title, children }) {
   return (
@@ -26,6 +27,7 @@ const external = (href, text) => (
 // /privacy: what Espial keeps, who sees it, and where the events and map
 // come from. Linked from the footer of every page.
 export default function Privacy() {
+  usePageTitle('Privacy and sources')
   return (
     <main className="mx-auto max-w-content px-4 py-12 md:px-10">
       <div className="max-w-2xl">

@@ -18,6 +18,7 @@ import {
 } from '../lib/useAdmin'
 import { useAuth } from '../lib/useAuth'
 import NotFound from './NotFound'
+import { usePageTitle } from '../lib/pageTitle'
 
 const when = (date) => `${shortDate(date)}, ${formatTime(date)}`
 const handle = (person) => (person ? `@${person.username}` : 'someone who left')
@@ -397,6 +398,7 @@ function Reports() {
 // database gives them nothing anyway).
 export default function Admin() {
   const { profile } = useAuth()
+  usePageTitle(profile?.role === 'admin' ? 'Admin' : 'Not found')
   if (profile?.role !== 'admin') return <NotFound />
 
   return (

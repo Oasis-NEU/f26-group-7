@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { formatTime, isSameDay } from '../lib/dates'
+import { BOSTON, bostonParts, formatTime, isSameDay } from '../lib/dates'
 import { actualStart, actualVenue } from '../lib/schedule'
 import { useAuth } from '../lib/useAuth'
 import AlertChip from './AlertChip'
@@ -14,20 +14,23 @@ function DateBlock({ event, now }) {
   const start = actualStart(event)
   const today = isSameDay(start, now)
   const top = today
-    ? start.getHours() >= 17
+    ? bostonParts(start).hour >= 17
       ? 'Tonight'
       : 'Today'
-    : start.toLocaleDateString('en-US', { weekday: 'short' })
+    : start.toLocaleDateString('en-US', { weekday: 'short', timeZone: BOSTON })
   return (
     <p className="grid w-24 shrink-0 content-start border-2 border-ink text-center leading-none">
       <span className="bg-ink py-1.5 text-xs font-extrabold tracking-widest text-on-ink uppercase">
         {top}
       </span>
       <span className="pt-2 text-sm font-bold uppercase">
-        {start.toLocaleDateString('en-US', { month: 'short' })}
+        {start.toLocaleDateString('en-US', {
+          month: 'short',
+          timeZone: BOSTON,
+        })}
       </span>
       <span className="text-4xl font-extrabold tracking-tight">
-        {start.getDate()}
+        {bostonParts(start).day}
       </span>
       <span className="pt-1 pb-2 text-sm font-bold">{formatTime(start)}</span>
     </p>

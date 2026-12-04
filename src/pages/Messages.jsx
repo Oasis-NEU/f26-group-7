@@ -2,11 +2,13 @@ import { useParams } from 'react-router'
 import ChatView from '../components/messages/ChatView'
 import Inbox from '../components/messages/Inbox'
 import NewChat from '../components/messages/NewChat'
+import { usePageTitle } from '../lib/pageTitle'
 
 // Your chats (/messages) and one chat (/messages/:conversationId). On wide
 // screens the list stays beside the open chat; on phones it's one or the
 // other.
 export default function Messages() {
+  usePageTitle('Messages')
   const { conversationId } = useParams()
   const chatId = conversationId ? Number(conversationId) : null
 

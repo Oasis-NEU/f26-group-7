@@ -1,3 +1,4 @@
+import { dropDuplicates } from './duplicates'
 import { EVENT_COLUMNS, toEvent } from './events'
 import { WALK_METERS_PER_MINUTE, distanceMeters } from './geo'
 import { isOff, isOver } from './schedule'
@@ -39,8 +40,10 @@ export async function fetchTrending() {
     )
   if (events.error) throw events.error
   const byId = new Map(events.data.map((row) => [row.id, toEvent(row)]))
+  // One event listed by two sources trends once (the better copy).
+  const shown = new Set(dropDuplicates([...byId.values()]))
   return trends
-    .filter((trend) => byId.has(trend.eventId))
+    .filter((trend) => shown.has(byId.get(trend.eventId)))
     .map((trend) => ({ ...trend, event: byId.get(trend.eventId) }))
 }
 

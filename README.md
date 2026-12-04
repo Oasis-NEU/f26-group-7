@@ -73,6 +73,12 @@ Need an account (logged-out visitors are sent to `/login`, then back):
 
 **Limits.** To stop spam, the database refuses more than 20 messages a minute, 30 friend requests a day, 20 reports a day or 5 posted events a day from one person, with a "Slow down" message (migration 0016). Cancelling a friend request doesn't give it back, a request notifies someone at most once a day, and nobody can start more than 30 chats a day (0019).
 
+**Boston time.** Every date and time is Boston's, wherever the visitor is: "Tonight", "this weekend" and "8 PM" mean Boston's, and an event posted for 7 PM is saved as 7 PM Boston time (`src/lib/dates.js`). `npm run check` also runs the time tests from California (`npm run test:elsewhere`).
+
+**One card per event.** When two sources list the same event (same title, starting within 15 minutes, within 300 m), it shows once, from the host's own listing (`src/lib/duplicates.js`).
+
+**When things go wrong.** A bar says when you're offline, and live updates catch up after a dropped connection. If the map's streets can't load, the map says so (the list still works). If your profile doesn't load, you get Try again instead of onboarding. Each page has its own tab title, and following a link starts the new page at the top with focus on it.
+
 **Safety.** Anyone logged in can report an event, a person or a message (from its Report link); only admins see reports, and the person reported isn't told. Blocking someone ends your friendship, stops requests and one-to-one messages either way, hides your RSVPs from them whatever your setting, and hides you from each other's search and suggestions. They aren't told, and unblocking doesn't make you friends again.
 
 ## How the code is organized

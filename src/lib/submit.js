@@ -1,3 +1,4 @@
+import { bostonTime } from './dates'
 import { NICHES } from './niches'
 import { findStop } from './stops'
 import { supabase } from './supabase'
@@ -28,9 +29,14 @@ export const EMPTY_POST = {
   adultsOnly: false,
 }
 
-// A date and time on this computer's clock: "2026-12-10" + "19:00".
+// A date and time on Boston's clock: "2026-12-10" + "19:00". (The event
+// is in Boston, wherever the person posting it is.)
 function at(date, time) {
-  return date && time ? new Date(`${date}T${time}`) : null
+  if (!date || !time) return null
+  const [year, month, day] = date.split('-').map(Number)
+  const [hour, minute] = time.split(':').map(Number)
+  const moment = bostonTime(year, month, day, hour, minute)
+  return Number.isNaN(moment.getTime()) ? null : moment
 }
 
 function money(text) {

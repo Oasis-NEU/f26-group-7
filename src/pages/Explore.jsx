@@ -16,6 +16,7 @@ import {
 } from '../lib/filters'
 import { useAuth } from '../lib/useAuth'
 import { useEventSearch } from '../lib/useEventSearch'
+import { usePageTitle } from '../lib/pageTitle'
 
 // "14 events this week." or "3 results for “jazz” this weekend.", plus a
 // note when some events have no exact spot to pin.
@@ -45,6 +46,7 @@ function countText(search, filters) {
 // marks its pin. On phones, a List | Map switch shows one at a time.
 export default function Explore() {
   const { profile } = useAuth()
+  usePageTitle('Explore')
   const [params, setParams] = useSearchParams()
   const filters = readFilters(params)
   const search = useEventSearch(filters)

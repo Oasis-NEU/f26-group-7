@@ -1,7 +1,9 @@
 import { ButtonLink } from '../components/ui/Button'
+import { usePageTitle } from '../lib/pageTitle'
 
 // Shown for any address that doesn't match a page.
 export default function NotFound() {
+  usePageTitle('Not found')
   return (
     <main className="mx-auto max-w-content px-4 py-12 md:px-10">
       <h1 className="text-display font-extrabold text-balance">

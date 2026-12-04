@@ -2,6 +2,7 @@ import { isSameDay } from './dates'
 import { EVENT_COLUMNS, toEvent } from './events'
 import { fetchPeople, toPerson } from './friends'
 import { supabase } from './supabase'
+import { afterDrop } from './realtime'
 
 // Chats: one-to-one and group conversations between friends (migration
 // 0011). The database only lets members read or post in a chat.
@@ -211,7 +212,9 @@ let channels = 0
 
 // Calls onMessage with each new message in your chats (or just one chat,
 // with `chatId`) as it arrives. The database only sends ones you may read.
-// Returns a function that stops listening.
+// After the connection drops and comes back, it's called with null:
+// reload, since messages may have been missed. Returns a function that
+// stops listening.
 export function watchMessages(onMessage, { chatId } = {}) {
   channels += 1
   const channel = supabase
@@ -226,6 +229,6 @@ export function watchMessages(onMessage, { chatId } = {}) {
       },
       (change) => onMessage(change.new),
     )
-    .subscribe()
+    .subscribe(afterDrop(() => onMessage(null)))
   return () => supabase.removeChannel(channel)
 }
