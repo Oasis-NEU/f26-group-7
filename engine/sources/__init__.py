@@ -32,6 +32,7 @@ whatever the source. Only `title`, `texts`, `start_at`, `source` and
     price_min     the cheapest ticket, in dollars (0 when free)
     price_max     the dearest ticket
     adults_only   True for 21+
+    featured      True when the source itself highlights it (optional)
     kind          "event" (the usual) or "exhibition": on view from start_at
                   (its first day) until ends_at (the day after its last)
     niche         the niche, when the source can tell (otherwise guessed)

@@ -10,7 +10,7 @@ END = datetime(2026, 10, 26, tzinfo=timezone.utc)
 COLUMNS = {
     "title", "niche", "kind", "description", "image_url", "venue", "address", "lat",
     "lng", "start_at", "ends_at", "price_min", "price_max", "is_free",
-    "adults_only", "change_type", "change_new_start", "change_new_venue",
+    "adults_only", "featured", "change_type", "change_new_start", "change_new_venue",
     "source", "source_id", "source_url", "stop", "line", "neighborhood",
     "walk_minutes",
 }

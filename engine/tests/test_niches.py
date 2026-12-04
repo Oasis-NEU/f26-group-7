@@ -33,3 +33,41 @@ def test_dominoes_are_games():
 
 def test_nothing_matches():
     assert guess_niche("Graduate admissions info session") is None
+
+def test_sports():
+    assert guess_niche("Women's Ice Hockey vs UConn - Teddy Bear Toss") == "Sports"
+    assert guess_niche("Men's Basketball vs. Princeton") == "Sports"
+    assert guess_niche("Capoeira") == "Sports"
+    assert guess_niche("Open swim", "Sports & Recreation") == "Sports"
+
+
+def test_sports_before_games():
+    assert guess_niche("Basketball tournament") == "Sports"
+    assert guess_niche("Loretto Pool Tournament") == "Games"
+
+
+def test_talks_only_when_nothing_else_fits():
+    assert guess_niche("Distinguished Lecture: AI and public opinion") == "Talks"
+    assert guess_niche("A Fireside Chat with a founder") == "Talks"
+    # A film with a Q&A is still a film; a reading is still Books.
+    assert guess_niche("Film screening and Q&A") == "Film"
+    assert guess_niche("Poetry reading and panel") == "Books"
+
+
+def test_workshop_is_makers_only_as_a_last_resort():
+    assert guess_niche("Creative Piece Workshop") == "Makers"
+    assert guess_niche("Jazz workshop") == "Live music"
+
+
+def test_sales_bingo_and_crafts():
+    assert guess_niche("Ceramics Winter 2026 Cup Sale") == "Markets"
+    assert guess_niche("Boston Winter Bingo") == "Games"
+    assert guess_niche("Make Your Own Holiday Ornament") == "Makers"
+    assert guess_niche("Holiday Card Making and Cookies") == "Makers"
+
+
+def test_the_title_wins_over_the_room():
+    assert guess_niche("Merry & Mindful Yoga", "St. Julie Hall Dance Studio") == "Sports"
+    assert guess_niche("Emmanuel Taekwondo - Beginner Class", "Dance Studio") == "Sports"
+    # The room still counts when the title says nothing.
+    assert guess_niche("Winter showcase", "Black Box Theatre") == "Stage"

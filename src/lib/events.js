@@ -32,6 +32,7 @@ export const EVENT_COLUMNS = [
   'source_url',
   'kind',
   'status',
+  'featured',
 ].join(',')
 
 function toDate(value) {
@@ -78,6 +79,8 @@ export function toEvent(row) {
           },
     isFree: row.is_free,
     adultsOnly: row.adults_only,
+    // The source's own highlight (a college's "featured" event).
+    featured: Boolean(row.featured),
     source: row.source,
     sourceUrl: row.source_url,
     // An exhibition: on view from `start` (its first day) until `end` (the
