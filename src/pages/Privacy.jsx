@@ -138,8 +138,9 @@ export default function Privacy() {
 
           <Section title="Map credits">
             <p>
-              T lines and stops:{' '}
-              {external('https://www.mbta.com/developers', 'MBTA')}. Map:{' '}
+              T lines and stops: MBTA data provided by the Massachusetts
+              Department of Transportation (
+              {external('https://www.mbta.com/developers', 'MassDOT')}). Map:{' '}
               {external('https://openfreemap.org', 'OpenFreeMap')} ©{' '}
               {external('https://openmaptiles.org', 'OpenMapTiles')}, data from{' '}
               {external(
