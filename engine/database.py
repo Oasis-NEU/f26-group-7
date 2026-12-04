@@ -8,9 +8,10 @@ from datetime import datetime, timedelta
 
 import settings
 
-# What change detection compares against.
+# What change detection compares against (and image_url, so a photo
+# that's already copied isn't copied again; see images.py).
 STORED_COLUMNS = (
-    "source_id,start_at,ends_at,venue,address,"
+    "source_id,start_at,ends_at,venue,address,image_url,"
     "change_type,change_new_start,change_new_venue"
 )
 

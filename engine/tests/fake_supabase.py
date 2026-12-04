@@ -97,8 +97,34 @@ class FakeQuery:
         return SimpleNamespace(data=[dict(row) for row in self._matching()])
 
 
+class FakeBucket:
+    def __init__(self, files):
+        self.files = files
+
+    def upload(self, path, body, options):
+        self.files[path] = (body, options["content-type"])
+
+    def list(self, folder, options):
+        names = sorted(path.split("/", 1)[1] for path in self.files if path.startswith(f"{folder}/"))
+        return [{"name": name} for name in names[options["offset"] : options["offset"] + options["limit"]]]
+
+    def remove(self, paths):
+        for path in paths:
+            self.files.pop(path, None)
+
+
+class FakeStorage:
+    def __init__(self):
+        self.files = {}  # path -> (bytes, content type)
+
+    def from_(self, bucket):
+        assert bucket == "event-images"
+        return FakeBucket(self.files)
+
+
 class FakeClient:
     def __init__(self, rows=()):
+        self.storage = FakeStorage()
         # Saved rows by (source, source_id).
         self.rows = {(row["source"], row["source_id"]): dict(row) for row in rows}
         self.requests = []

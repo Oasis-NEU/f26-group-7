@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 import requests
 
 import database
+import images
 import settings
 from changes import BOSTON, apply_changes, describe_change
 from pipeline import finish
@@ -51,6 +52,10 @@ def run_source(source, client, start, end, dry_run):
 
         ids = [row["source_id"] for row in rows]
         stored = database.load_stored(client, source.NAME, ids) if client else {}
+
+        # Sources whose terms ask for our own copies of their photos.
+        if getattr(source, "KEEP_IMAGE_COPIES", False) and client and not dry_run:
+            images.keep_copies(client, source.NAME, rows, stored, report.skipped)
 
         to_save = []
         for row in rows:
@@ -238,6 +243,15 @@ def main(argv=None):
                 notes.append(f"Deleted {deleted} long-over event{'' if deleted == 1 else 's'}.")
         except Exception as error:  # noqa: BLE001
             notes.append(f"Couldn't delete past events: {error}")
+        for source in SOURCES:
+            if not getattr(source, "KEEP_IMAGE_COPIES", False):
+                continue
+            try:
+                removed = images.remove_unused(client, source.NAME)
+                if removed:
+                    notes.append(f"Removed {removed} unused {source.NAME} photo{'' if removed == 1 else 's'}.")
+            except Exception as error:  # noqa: BLE001
+                notes.append(f"Couldn't tidy {source.NAME}'s photos: {error}")
 
     # Recorded for /admin. Failing to record doesn't undo the run, so it's
     # only a note at the end of the report.

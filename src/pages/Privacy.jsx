@@ -89,6 +89,10 @@ export default function Privacy() {
           <Section title="Other services your browser talks to">
             <ul className="grid list-disc gap-2 pl-5">
               <li>
+                {external('https://vercel.com', 'Vercel')} hosts the website,
+                and like any website host sees your IP address when you visit.
+              </li>
+              <li>
                 {external('https://supabase.com', 'Supabase')} stores everything
                 above.
               </li>

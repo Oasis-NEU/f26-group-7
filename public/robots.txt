@@ -1,0 +1,11 @@
+# Event pages are public and welcome in search results. Account pages need
+# a login, so there's nothing for search engines there.
+User-agent: *
+Disallow: /settings
+Disallow: /messages
+Disallow: /notifications
+Disallow: /friends
+Disallow: /profile
+Disallow: /admin
+Disallow: /onboarding
+Disallow: /new-password

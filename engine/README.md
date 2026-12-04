@@ -114,6 +114,7 @@ engine/.venv/bin/python engine/run.py --source northeastern          # one sourc
 - **Failures:** if one source fails, its report says why and the others still run. The program then ends with exit code 1, which `run.sh` turns into a notification.
 - **The database is checked first:** if it's missing a column the engine saves (a new migration not run yet), the run stops with one line saying so, instead of every source failing.
 - **Old events are deleted:** after a full, real run, the engine deletes its own events that ended more than 90 days ago (or started then, with no end time). Ticketmaster's go as soon as they're over, as its terms ask. Events people posted are never deleted.
+- **Photo copies:** for sources with `KEEP_IMAGE_COPIES` (JamBase, whose terms ask a public site not to load their images), each photo is downloaded once into Supabase Storage (the `event-images` bucket, migration 0020), and the event points at the copy (`images.py`). A photo that can't be copied is dropped, so the site shows a poster. Copies no event uses any more are deleted after each full run. Dry runs copy nothing.
 - **Only web links are kept:** a `source_url` or `image_url` that isn't `http(s)://` is dropped.
 - **Seed rows are safe:** the engine only touches rows from its own sources, never the sample events (`source = 'seed'`).
 
