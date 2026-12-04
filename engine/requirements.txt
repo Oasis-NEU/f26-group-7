@@ -1,4 +1,6 @@
 requests==2.34.2
+icalendar==7.3.2
+recurring-ical-events==3.8.2
 python-dotenv==1.2.4
 supabase==2.32.0
 pytest==9.1.1

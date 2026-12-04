@@ -124,6 +124,16 @@ export default function Privacy() {
                 calendar.
               </li>
               <li>
+                Calendars that organizations publish for anyone to subscribe to:
+                the Downtown Boston Alliance, Fenway Community Center, Emerson
+                Theatres, Boston Lyric Opera and Northeastern’s Snell Library,
+                and the Boston Public Library’s events feed.
+              </li>
+              <li>
+                Concerts from {external('https://www.jambase.com', 'JamBase')},
+                linking to their ticket pages.
+              </li>
+              <li>
                 Ticketmaster’s Discovery API, once it’s switched on. Those
                 events link back to Ticketmaster.
               </li>
@@ -147,8 +157,9 @@ export default function Privacy() {
                 'https://www.openstreetmap.org/copyright',
                 'OpenStreetMap',
               )}{' '}
-              contributors. Espial isn’t affiliated with or endorsed by any of
-              them.
+              contributors. Event addresses are placed on the map with
+              OpenStreetMap’s Nominatim search. Espial isn’t affiliated with or
+              endorsed by any of them.
             </p>
           </Section>
         </div>

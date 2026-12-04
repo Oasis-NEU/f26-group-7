@@ -9,6 +9,11 @@ describe('sourceLinkText', () => {
     )
   })
 
+  it('says when the link goes to tickets', () => {
+    expect(sourceLinkText('jambase')).toBe('Get tickets (via JamBase)')
+    expect(sourceLinkText('bpl')).toBe('View on the Boston Public Library')
+  })
+
   it('has a general label for other sources', () => {
     expect(sourceLinkText('seed')).toBe('View the original listing')
   })

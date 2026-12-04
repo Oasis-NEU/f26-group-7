@@ -12,6 +12,15 @@ export default function Footer() {
         <Link to="/privacy#sources" className="underline">
           Where events come from
         </Link>
+        {/* JamBase's attribution rule for its concert data. */}
+        <a
+          href="https://www.jambase.com"
+          target="_blank"
+          rel="nofollow noreferrer"
+          className="underline"
+        >
+          Concert data powered by JamBase
+        </a>
       </div>
     </footer>
   )
